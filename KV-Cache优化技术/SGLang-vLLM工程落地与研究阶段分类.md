@@ -22,7 +22,7 @@ KV Cache 技术不能只分成“已落地”和“理论”两类。至少要�
 | Block/Paged KV 管理 | 已集成 | 已集成（PagedAttention 路线） | 工程成熟 |
 | Prefix/Prompt KV 复用 | Radix Cache 已集成 | Automatic Prefix Caching 已集成 | 工程成熟 |
 | FP8 KV Cache | 已集成，依赖 Backend | 已集成，支持多种 scale 方案 | 工程成熟但需校准 |
-| FP4/NVFP4 活跃 KV | 部分 Backend/实验性支持 | 特定 SM100+ 与 FlashInfer TRT-LLM 路径 | 有条件支持 |
+| FP4/NVFP4 活跃 KV | 已有实验性格式（nvfp4、fp4_mx_block16），Backend/平台受限 | NVFP4+SWA/FP8 混合格式，要求 SM100+ 与 FlashInfer TRT-LLM 路径 | 有条件支持，不能泛化 |
 | CPU KV Offloading | HiCache L2 | OffloadingConnector | 已集成 |
 | 多级/远端 KV 存储 | HiCache L3，支持多个后端 | TieringOffloading / Mooncake 等 Connector | 已集成，配置与成熟度不同 |
 | P/D KV Transfer | 已集成多种传输方案 | KV Connector / Disaggregated Prefill | 已集成；vLLM 文档仍标注部分能力 experimental |
@@ -78,8 +78,8 @@ KV Cache 技术不能只分成“已落地”和“理论”两类。至少要�
 
 **状态：两边均有条件支持，不能泛化为通用支持。**
 
-- SGLang：当前文档将 FP4 KV Cache 标为实验性能力，支持矩阵因 Attention Backend 而异；例如不同 MHA Backend 的 FP4 支持并不一致。
-- vLLM：文档列出 `nvfp4_swa_fp8`、`nvfp4_4over6_swa_fp8` 等混合格式，要求特定 SM100+ GPU 和 FlashInfer TRT-LLM Attention 路径。
+- SGLang：当前官方文档明确将 FP4 KV Cache 标为 experimental，提供 `nvfp4`、`fp4_mx_block16` 两种 E2M1 recipe；实际可用性受平台和 Attention Backend 支持矩阵限制。文档还列出 Ascend A2 DSA 场景的 INT8 packed KV，但存在模型、RoPE 维度、DCP、DSA layer-split 和 sparse offload 等限制。
+- vLLM：文档列出 `nvfp4_swa_fp8`、`nvfp4_4over6_swa_fp8` 等混合格式：Full-attention 层用 NVFP4，SWA 层用 FP8；要求 SM100 GPU 和 FlashInfer TRT-LLM Attention 路径。
 - 活跃 KV 量化是 GPU 中的 KV 本身使用低比特格式；与“只在 Host/SSD 冷存储层压缩，回到 GPU 前恢复运行时精度”的 Cold-page Quantization 不同。
 
 **工程判断：有条件的工程实现。必须按 GPU 架构、Backend、模型 Attention 类型核对，不能直接推断 P800 等国产 GPU 可用。**
@@ -110,11 +110,11 @@ KV Cache 技术不能只分成“已落地”和“理论”两类。至少要�
 **状态：SGLang、vLLM 均已有实现。**
 
 - SGLang：支持 Prefill/Decode 分离及多种 KV Transfer/存储集成路径；具体依赖版本、传输后端和部署拓扑。
-- vLLM：Disaggregated Prefilling 通过 KV Connector 在 Prefill Worker 与 Decode Worker 间传递 KV；文档明确说明该能力仍有 experimental 属性和 Connector 限制。
+- vLLM：Disaggregated Prefilling 通过 KV Connector 在 Prefill Worker 与 Decode Worker 间传递 KV；官方文档明确标注 experimental，并指出该功能本身不提升整体吞吐，主要用于分别调优 TTFT/ITL、控制尾延迟。支持 NIXL、Mooncake、LMCache、Offloading 等 Connector，但生产级能力依 Connector 而异。
 - vLLM 的 NIXL、Mooncake 等 Connector 还可与共享 KV Store、多 Connector 组合。
 - P/D 分离与“KV 压缩算法”不是一回事：前者建立 KV 的生产者/消费者和传输通道，后者决定传输的数据表示或规模。
 
-**工程判断：基础设施已落地，但跨 TP/PP/DCP 拓扑、KV Layout、模型状态、网络协议、校验和失败恢复必须按 Connector 验证。**
+**工程判断：基础设施已落地，但跨 TP/PP/DCP 拓扑、KV Layout、模型状态、网络协议、校验和失败恢复必须按 Connector 验证。尤其 vLLM 当前 OffloadingConnector 文档注明 CUDA/ROCm/XPU 平台范围；canonical_layout 仅支持 TP-only，不支持 PP、PCP、DCP，也不支持 packed/cross-layer KV layout。**
 
 ---
 
@@ -323,16 +323,16 @@ KV Cache 技术不能只分成“已落地”和“理论”两类。至少要�
 ## 7. 参考资料（优先官方文档与论文）
 
 ### SGLang
-1. [HiCache System Design and Optimization](https://sglang.org/zh/advanced_features/hicache_design)
+1. [HiCache System Design and Optimization](https://docs.sglang.ai/advanced_features/hicache_design)
 2. [HiCache in SGLang — SGLang Blog, 2026-10-19](https://www.sglang.io/blog/hicache)
 3. [Unified Radix Cache — SGLang Blog, 2026-09-23](https://www.sglang.io/blog/unified-radix-cache)
-4. [Quantized KV Cache](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/quantized_kv_cache.mdx)
+4. [Quantized KV Cache](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/quantized_kv_cache.mdx)（FP8、实验性 FP4、Ascend A2 INT8 限制）
 5. [Attention Backend Support Matrix](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/attention_backend.mdx)
 
 ### vLLM
 6. [Quantized KV Cache](https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache/)
-7. [KV Offloading Usage Guide](https://docs.vllm.ai/en/latest/features/kv_offloading_usage/)
-8. [Disaggregated Prefilling](https://docs.vllm.ai/en/latest/features/disagg_prefill/)
+7. [KV Offloading Usage Guide](https://docs.vllm.ai/en/latest/features/kv_offloading_usage/)（平台、canonical layout、TP-only 限制）
+8. [Disaggregated Prefilling](https://docs.vllm.ai/en/latest/features/disagg_prefill/)（experimental；官方明确说明本身不提升吞吐）
 9. [MooncakeStoreConnector Usage Guide](https://docs.vllm.ai/en/latest/features/mooncake_store_connector_usage/)
 
 ### Other engines
