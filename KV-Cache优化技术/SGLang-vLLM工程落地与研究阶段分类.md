@@ -12,39 +12,9 @@
 
 这张图按“技术首次提出或进入主流推理引擎的可核实里程碑”排列。不同技术的论文提出时间、PR 创建时间、PR 合并时间和正式发布版本可能不同；图中标注的是可追溯的代表性工程节点，不代表学术界最早提出时间。
 
-```mermaid
-timeline
-    title KV Cache 推理优化技术演进
-    2023 : PagedAttention / Block 化 KV
-         : vLLM 将 KV 分页管理带入主流推理引擎
-    2024 : Prefix Cache / RadixAttention
-         : 复用相同 Token 前缀的 KV，减少重复 Prefill
-         : FP8 KV Cache 进入主流推理框架
-    2025-02 : SGLang HiCache GPU + CPU 两级缓存起步
-           : PR #2693
-    2025-06 : vLLM CPU KV Offloading 开始合入
-           : PR #19848
-    2025-07 : HiCache 高效 CPU-GPU 传输与 L3 外部存储
-           : PR #7313 / #7704
-    2025-H2 : P/D 分离与 KV Connector 体系持续成熟
-            : KV 从 Prefill 节点传输至 Decode 节点
-    2026-03 : SGLang HiSparse 合入
-            : Sparse Attention 的 Host KV + GPU Hot Buffer
-    2026-04 : HiCache 扩展 Recurrent / Auxiliary State
-            : 混合模型缓存不再只有 KV Tensor
-    2026-07 : GLM-5.2 DSA Cache Layer Split 合入
-            : Prefill CP ranks 分片持有不同 KV/Indexer 层
-    2026-08 : HiCache 状态恢复、分支检查点、Buffer-only
-            : 扩展可恢复状态与 Host 内存角色
-    2026-08 : vLLM HiSparse 主体能力持续合入
-            : Sparse-MLA Decode Hot Buffering
-    2026-09 : Unified Radix Cache
-            : 统一管理 Full / SWA / Mamba / DSA 等混合状态
-    2026-10 : HiCache Hybrid Model 与 Mooncake L3 工程化
-            : 更完整的跨层状态恢复与远端缓存
-    2026-12 : HiSparse 与 HiCache 深度融合
-            : SSD Tier、跨 DP Host Pool、L3 Prefetch、异步流水线
-```
+![KV Cache 技术演进路线图](./kv-cache-evolution.svg)
+
+> 图中按工程代表性里程碑组织，不等同于论文首次提出时间。可在 [SVG 源文件](./kv-cache-evolution.svg) 中查看和编辑。
 
 ### 一眼看懂演进方向
 
