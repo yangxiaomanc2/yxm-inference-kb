@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050a12">
+<title>KV Cache Evolution · YXM Knowledge Base</title>
+<style>
+:root{color-scheme:dark;--bg:#050a12;--white:#f4f7fb;--muted:#8b9aab;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--white);font-family:var(--sans)}
+body{min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#10233a 0,#07111e 42%,#04080e 100%)}
+a{color:inherit;text-decoration:none}
+.screen{position:relative;width:100%;height:100svh;min-height:650px;overflow:hidden;isolation:isolate}
+.screen:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(1px 1px at 8% 17%,#fff9 50%,transparent 100%),radial-gradient(1px 1px at 21% 72%,#8ccfff99 50%,transparent 100%),radial-gradient(2px 2px at 72% 18%,#fff8 50%,transparent 100%),radial-gradient(1px 1px at 88% 64%,#9bdcff99 50%,transparent 100%),radial-gradient(1px 1px at 61% 83%,#fff8 50%,transparent 100%),radial-gradient(1px 1px at 43% 29%,#fff8 50%,transparent 100%);background-size:420px 360px,510px 420px,620px 480px,530px 400px,470px 390px,380px 340px;opacity:.72;animation:starDrift 34s linear infinite}
+.screen:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 52% 53%,transparent 25%,#03070d88 100%),linear-gradient(180deg,#03070d66,transparent 22%,transparent 82%,#03070dcc);pointer-events:none}
+.topbar{position:absolute;z-index:5;top:0;left:0;right:0;height:74px;padding:0 clamp(20px,4vw,64px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b6d5f018;background:linear-gradient(180deg,#03070dbb,transparent)}
+.brand{font:12px var(--mono);letter-spacing:.2em;color:#dce8f3}.brand span{color:#7ea9c9;margin-right:12px}
+.toplink{font-size:12px;color:#bdc9d5;border:1px solid #d6e5f02b;padding:9px 14px;border-radius:99px;transition:.2s}.toplink:hover{background:#ffffff12;border-color:#b5d7f077}
+.heading{position:absolute;z-index:2;top:105px;left:clamp(24px,5vw,78px);pointer-events:none}
+.eyebrow{font:10px var(--mono);letter-spacing:.24em;color:#8ca9c4;text-transform:uppercase}
+h1{font:400 clamp(30px,4vw,54px)/1.05 Georgia,"Songti SC",serif;letter-spacing:-.035em;margin:13px 0 9px}
+.sub{font-size:13px;color:#a3b2c2;letter-spacing:.04em}
+.canvas{position:absolute;inset:0;display:grid;place-items:center;padding:130px 2.5vw 45px}
+svg{width:100%;height:100%;max-width:1760px;overflow:visible}
+.axis{stroke:#9fb8d22b;stroke-width:1}.axis-label{font:11px var(--mono);fill:#91a4b8;letter-spacing:.12em}
+.guide{stroke:#c1d8ed12;stroke-width:1;stroke-dasharray:2 9}
+.trunk{fill:none;stroke:url(#trunk);stroke-width:3;stroke-linecap:round;filter:url(#glow);opacity:.9}
+.branch{fill:none;stroke-width:2.4;stroke-linecap:round;opacity:.82;filter:url(#softGlow);stroke-dasharray:9 8;animation:flow 24s linear infinite}
+.branch.core{stroke-width:4;opacity:.92;stroke-dasharray:none}
+.orbit{fill:none;stroke:#b9dfff16;stroke-width:1}
+.spark{fill:#fff;filter:url(#glow);animation:twinkle 3.4s ease-in-out infinite alternate}
+.node{cursor:pointer;outline:none}
+.node .card{fill:#081522df;stroke:var(--c);stroke-opacity:.68;stroke-width:1;rx:5;transition:fill .2s,stroke-opacity .2s,filter .2s,transform .2s}
+.node .pin{fill:var(--c);filter:url(#softGlow)}
+.node .title{font:600 13px var(--sans);fill:#f2f6fb;pointer-events:none}
+.node .detail{font:10px var(--mono);fill:#a8b9c9;pointer-events:none;letter-spacing:.04em}
+.node .year{font:9px var(--mono);fill:var(--c);letter-spacing:.12em}
+.node:hover .card,.node:focus .card{fill:#10243a;stroke-opacity:1;filter:url(#glow);transform:translateY(-3px)}
+.node:hover .pin,.node:focus .pin{filter:url(#glow)}
+.lane-label{font:11px var(--mono);letter-spacing:.12em;fill:#b7c7d6}
+.lane-sub{font:9px var(--mono);letter-spacing:.1em;fill:#71879c}
+.footer{position:absolute;z-index:3;bottom:25px;left:clamp(24px,5vw,78px);right:clamp(24px,5vw,78px);display:flex;justify-content:space-between;align-items:center;color:#6f8498;font:9px var(--mono);letter-spacing:.13em}
+.footer .hint{color:#a7b8c8;letter-spacing:.04em;font:11px var(--sans)}
+@keyframes flow{to{stroke-dashoffset:-420}}@keyframes twinkle{from{opacity:.18}to{opacity:1}}@keyframes starDrift{to{background-position:420px 360px,-510px 420px,620px -480px,-530px 400px,470px -390px,-380px 340px}}
+@media(max-width:900px){body{overflow:auto}.screen{height:auto;min-height:100svh;overflow:visible}.topbar{position:relative}.heading{position:relative;top:auto;left:auto;padding:32px 24px 0}.canvas{position:relative;inset:auto;height:calc(100svh - 210px);min-height:570px;padding:8px 12px 38px;overflow-x:auto;display:block}.canvas svg{width:1250px;max-width:none;height:100%}.footer{position:relative;left:auto;right:auto;bottom:auto;padding:0 24px 22px;gap:16px;flex-wrap:wrap}}
+@media(max-width:560px){.topbar{height:60px}.brand{font-size:10px}.heading{padding-top:26px}h1{font-size:36px}.sub{font-size:12px}.canvas{height:620px;min-height:620px}.canvas svg{width:1220px}.footer{font-size:8px}.footer .hint{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="screen">
+<header class="topbar"><a class="brand" href="./index.html"><span>YXM</span> KNOWLEDGE BASE</a><a class="toplink" href="./index.html#reading">进入技术正文 ↗</a></header>
+<div class="heading"><div class="eyebrow">KV CACHE / EVOLUTION MAP · 2023—2026</div><h1>One Cache. Many Directions.</h1><div class="sub">一条技术主线，分化出五种关键优化路径</div></div>
+<div class="canvas">
+<svg viewBox="0 0 1600 820" role="img" aria-labelledby="mapTitle mapDesc" xmlns="http://www.w3.org/2000/svg">
+<title id="mapTitle">KV Cache 技术演进路线图</title><desc id="mapDesc">技术演进从共同起点汇聚后分成五条彩虹色曲线，点击每个技术方块进入正文对应章节。</desc>
+<defs>
+ <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#58c9ff" stop-opacity=".15"/><stop offset=".48" stop-color="#c4e6ff"/><stop offset="1" stop-color="#ffffff" stop-opacity=".8"/></linearGradient>
+ <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#54c9ff"/><stop offset=".55" stop-color="#70e6d1"/><stop offset="1" stop-color="#c2f5ce"/></linearGradient>
+ <linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#59c8ff"/><stop offset=".55" stop-color="#a9a2ff"/><stop offset="1" stop-color="#e7b6ff"/></linearGradient>
+ <linearGradient id="g3" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#63d5ef"/><stop offset=".5" stop-color="#ffc18a"/><stop offset="1" stop-color="#ffe29a"/></linearGradient>
+ <linearGradient id="g4" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#63c8ff"/><stop offset=".52" stop-color="#67a7ff"/><stop offset="1" stop-color="#a6c8ff"/></linearGradient>
+ <linearGradient id="g5" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#70d9e7"/><stop offset=".55" stop-color="#e39bc8"/><stop offset="1" stop-color="#ffb7a3"/></linearGradient>
+ <filter id="glow" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="softGlow" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <radialGradient id="hub"><stop stop-color="#fff"/><stop offset=".15" stop-color="#9de5ff"/><stop offset="1" stop-color="#62bfff" stop-opacity="0"/></radialGradient>
+</defs>
+<g opacity=".6">
+ <path class="orbit" d="M70 410C230 250 390 250 520 410S820 570 980 410 1300 230 1530 410"/>
+ <path class="orbit" d="M70 410C230 570 390 570 520 410S820 250 980 410 1300 590 1530 410"/>
+ <path class="guide" d="M390 150V730M680 150V730M970 150V730M1260 150V730"/>
+ <path class="axis" d="M390 126H1510"/>
+ <g class="axis-label" text-anchor="middle"><text x="390" y="111">2023</text><text x="680" y="111">2024</text><text x="970" y="111">2025</text><text x="1260" y="111">2026</text><text x="1510" y="111">NOW</text></g>
+</g>
+<path class="trunk" d="M65 410C160 410 225 410 310 410S410 410 485 410"/>
+<circle cx="485" cy="410" r="32" fill="url(#hub)" opacity=".8"/><circle cx="485" cy="410" r="4" class="spark"/>
+<path class="branch core" stroke="url(#g1)" d="M485 410C570 405 585 250 730 236S1020 218 1510 194"/>
+<path class="branch" stroke="url(#g2)" d="M485 410C590 410 610 340 735 344S1000 315 1510 322"/>
+<path class="branch" stroke="url(#g3)" d="M485 410C600 415 625 460 750 468S1110 475 1510 454"/>
+<path class="branch" stroke="url(#g4)" d="M485 410C590 420 620 565 760 590S1110 600 1510 578"/>
+<path class="branch" stroke="url(#g5)" d="M485 410C570 430 625 670 780 700S1120 700 1510 690"/>
+<g fill="none" stroke="#d9f0ff" opacity=".5"><path d="M485 410C570 405 585 250 730 236S1020 218 1510 194" stroke-width=".7"/><path d="M485 410C590 410 610 340 735 344S1000 315 1510 322" stroke-width=".7"/></g>
+<g>
+ <text class="lane-label" x="65" y="186">01 / CAPACITY</text><text class="lane-sub" x="65" y="204">容量扩展 · 分层管理</text>
+ <text class="lane-label" x="65" y="310">02 / PRECISION</text><text class="lane-sub" x="65" y="328">量化表示 · 精度预算</text>
+ <text class="lane-label" x="65" y="474">03 / REUSE &amp; REDUCTION</text><text class="lane-sub" x="65" y="492">前缀复用 · 内容压缩</text>
+ <text class="lane-label" x="65" y="604">04 / SPARSE ACCESS</text><text class="lane-sub" x="65" y="622">稀疏访问 · 热工作集</text>
+ <text class="lane-label" x="65" y="714">05 / DISTRIBUTED STATE</text><text class="lane-sub" x="65" y="732">跨实例传输 · 状态所有权</text>
+</g>
+<!-- Capacity -->
+<a class="node" href="./index.html#tech-paged-kv" style="--c:#75e4ce" aria-label="Paged KV，2023"><rect class="card" x="500" y="196" width="150" height="58"/><circle class="pin" cx="500" cy="225" r="4"/><text class="year" x="514" y="213">2023</text><text class="title" x="514" y="233">Paged KV</text><text class="detail" x="514" y="246">块化分配</text></a>
+<a class="node" href="./index.html#tech-offload" style="--c:#75e4ce" aria-label="CPU Offload"><rect class="card" x="735" y="171" width="150" height="58"/><circle class="pin" cx="735" cy="200" r="4"/><text class="year" x="749" y="188">2024</text><text class="title" x="749" y="208">CPU Offload</text><text class="detail" x="749" y="221">HBM → DRAM</text></a>
+<a class="node" href="./index.html#tech-hicache" style="--c:#75e4ce" aria-label="HiCache"><rect class="card" x="1015" y="153" width="150" height="58"/><circle class="pin" cx="1015" cy="182" r="4"/><text class="year" x="1029" y="170">2025—26</text><text class="title" x="1029" y="190">HiCache</text><text class="detail" x="1029" y="203">L1 / L2 / L3</text></a>
+<a class="node" href="./index.html#tech-hicache" style="--c:#75e4ce" aria-label="Remote KV / L3"><rect class="card" x="1290" y="132" width="158" height="58"/><circle class="pin" cx="1290" cy="161" r="4"/><text class="year" x="1304" y="149">2026</text><text class="title" x="1304" y="169">Remote KV / L3</text><text class="detail" x="1304" y="182">集群级缓存池</text></a>
+<!-- Precision -->
+<a class="node" href="./index.html#tech-quantization" style="--c:#d6b5ff" aria-label="KV Quantization"><rect class="card" x="590" y="304" width="154" height="58"/><circle class="pin" cx="590" cy="333" r="4"/><text class="year" x="604" y="321">2024</text><text class="title" x="604" y="341">KV Quantization</text><text class="detail" x="604" y="354">FP8 / INT8</text></a>
+<a class="node" href="./index.html#tech-turboquant" style="--c:#d6b5ff" aria-label="TurboQuant"><rect class="card" x="900" y="284" width="150" height="58"/><circle class="pin" cx="900" cy="313" r="4"/><text class="year" x="914" y="301">2025—26</text><text class="title" x="914" y="321">TurboQuant</text><text class="detail" x="914" y="334">低比特表示</text></a>
+<a class="node" href="./index.html#tech-hqekv" style="--c:#d6b5ff" aria-label="HqeKV"><rect class="card" x="1210" y="269" width="150" height="58"/><circle class="pin" cx="1210" cy="298" r="4"/><text class="year" x="1224" y="286">2026</text><text class="title" x="1224" y="306">HqeKV</text><text class="detail" x="1224" y="319">混合精度预算</text></a>
+<!-- Reuse -->
+<a class="node" href="./index.html#tech-prefix-cache" style="--c:#ffd59a" aria-label="Prefix / Radix Cache"><rect class="card" x="520" y="435" width="160" height="58"/><circle class="pin" cx="520" cy="464" r="4"/><text class="year" x="534" y="452">2024</text><text class="title" x="534" y="472">Prefix / Radix</text><text class="detail" x="534" y="485">前缀复用</text></a>
+<a class="node" href="./index.html#tech-eviction" style="--c:#ffd59a" aria-label="Token Eviction"><rect class="card" x="825" y="442" width="150" height="58"/><circle class="pin" cx="825" cy="471" r="4"/><text class="year" x="839" y="459">2024—25</text><text class="title" x="839" y="479">Token Eviction</text><text class="detail" x="839" y="492">重要性筛选</text></a>
+<a class="node" href="./index.html#tech-hqekv" style="--c:#ffd59a" aria-label="KV Compression"><rect class="card" x="1120" y="421" width="166" height="58"/><circle class="pin" cx="1120" cy="450" r="4"/><text class="year" x="1134" y="438">2026</text><text class="title" x="1134" y="458">KV Compression</text><text class="detail" x="1134" y="471">聚类 / 行为保持</text></a>
+<!-- Sparse -->
+<a class="node" href="./index.html#tech-hisparse" style="--c:#a8caff" aria-label="HiSparse"><rect class="card" x="920" y="555" width="150" height="58"/><circle class="pin" cx="920" cy="584" r="4"/><text class="year" x="934" y="572">2025—26</text><text class="title" x="934" y="592">HiSparse</text><text class="detail" x="934" y="605">Host KV + GPU Buffer</text></a>
+<a class="node" href="./index.html#tech-hisparse" style="--c:#a8caff" aria-label="Shared-index Prefetch"><rect class="card" x="1210" y="548" width="166" height="58"/><circle class="pin" cx="1210" cy="577" r="4"/><text class="year" x="1224" y="565">2026</text><text class="title" x="1224" y="585">Shared-index</text><text class="detail" x="1224" y="598">Prefetch / Swap-in</text></a>
+<!-- Distributed -->
+<a class="node" href="./index.html#tech-pd-transfer" style="--c:#ffb5a9" aria-label="P/D Transfer"><rect class="card" x="655" y="674" width="150" height="58"/><circle class="pin" cx="655" cy="703" r="4"/><text class="year" x="669" y="691">2024—25</text><text class="title" x="669" y="711">P/D Transfer</text><text class="detail" x="669" y="724">KV 跨实例迁移</text></a>
+<a class="node" href="./index.html#tech-layer-split" style="--c:#ffb5a9" aria-label="DSA Cache Layer Split"><rect class="card" x="1000" y="661" width="164" height="58"/><circle class="pin" cx="1000" cy="690" r="4"/><text class="year" x="1014" y="678">2026</text><text class="title" x="1014" y="698">Layer Split</text><text class="detail" x="1014" y="711">Layer 所有权分片</text></a>
+<a class="node" href="./index.html#tech-hybrid-state" style="--c:#ffb5a9" aria-label="Unified Hybrid State"><rect class="card" x="1290" y="652" width="158" height="58"/><circle class="pin" cx="1290" cy="681" r="4"/><text class="year" x="1304" y="669">2025—26</text><text class="title" x="1304" y="689">Unified State</text><text class="detail" x="1304" y="702">KV + Recurrent State</text></a>
+<g><circle class="spark" cx="820" cy="236" r="2"/><circle class="spark" cx="1130" cy="344" r="1.7" style="animation-delay:.8s"/><circle class="spark" cx="1450" cy="454" r="2" style="animation-delay:1.3s"/><circle class="spark" cx="1100" cy="590" r="1.8" style="animation-delay:1.8s"/><circle class="spark" cx="1430" cy="690" r="2" style="animation-delay:.4s"/></g>
+</svg>
+</div>
+<footer class="footer"><span>YXM / INFERENCE SYSTEMS</span><span class="hint">选择任一技术节点，进入对应机制与工程实现 ↗</span><span>MEMORY · REUSE · PRECISION · TRANSFER</span></footer>
+</main>
+</body></html>
