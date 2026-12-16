@@ -52,10 +52,6 @@ if(!window.marked || !window.DOMPurify){
   root.querySelectorAll('a').forEach(a=>{if(/^https?:/i.test(a.href)){a.target='_blank';a.rel='noopener noreferrer';}});
   root.querySelectorAll('h1,h2,h3').forEach((h,i)=>{if(!h.id)h.id='section-'+i;});
 }
-marked.setOptions({gfm:true,breaks:false});
-root.innerHTML=DOMPurify.sanitize(marked.parse(SOURCE),{USE_PROFILES:{html:true}});
-root.querySelectorAll('a').forEach(a=>{if(/^https?:/i.test(a.href)){a.target='_blank';a.rel='noopener noreferrer';}});
-root.querySelectorAll('h1,h2,h3').forEach((h,i)=>{if(!h.id)h.id='section-'+i;});
 const toc=document.getElementById('toc');
 const headings=[...root.querySelectorAll('h1,h2')];
 headings.forEach((h,i)=>{const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;a.dataset.target=h.id;toc.appendChild(a);});
