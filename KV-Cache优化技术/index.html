@@ -36,7 +36,61 @@ a{color:#a85e43;text-decoration:none}a:hover{text-decoration:underline}button{fo
 </div></section>
 <main class="layout" id="reading"><aside class="toc" id="toc"><div class="toc-title">ON THIS PAGE / 目录</div></aside>
 <article class="article"><p class="intro">KV Cache 优化的重心正在从“单纯降低每 Token 字节数”，转向“数据放在哪一层、何时搬运、哪些 Token 值得驻留，以及模型状态如何完整恢复”。</p>
-<figure class="timeline"><img src="./kv-cache-evolution.svg" alt="KV Cache 技术演进时间图"><figcaption>Figure 1. KV Cache 技术演进的四条工程路线。时间点代表可追溯的工程里程碑，不等同于论文首次提出时间。</figcaption></figure>
+<figure class="timeline"><svg width="100%" height="auto" style="display:block;width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 760" role="img" aria-labelledby="title desc">
+<title id="title">KV Cache 技术演进路线图</title><desc id="desc">2023至2026年KV Cache在内存管理、多级缓存、稀疏访问和状态管理四条技术路线上的演进。</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101d2b"/><stop offset="1" stop-color="#172a3b"/></linearGradient>
+ <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#63b3c9"/><stop offset="1" stop-color="#d69b72"/></linearGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#8ba0b4" stroke-opacity=".09" stroke-width="1"/></pattern>
+ <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<rect width="1440" height="760" rx="22" fill="url(#bg)"/><rect width="1440" height="760" rx="22" fill="url(#grid)"/>
+<circle cx="1120" cy="100" r="180" fill="#3b8194" opacity=".12" filter="url(#soft)"/>
+<g font-family="Inter,Arial,'PingFang SC',sans-serif" fill="#e8edf1">
+ <text x="72" y="62" font-size="14" letter-spacing="3" fill="#8da6b8">INFERENCE SYSTEMS / TECHNOLOGY MAP</text>
+ <text x="72" y="112" font-size="34" font-weight="600">KV Cache Evolution</text>
+ <text x="72" y="145" font-size="16" fill="#a9bac8">从静态缓存管理，走向分层、稀疏与模型状态协同</text>
+ <g font-size="13" fill="#93a7b7">
+  <text x="310" y="202">2023</text><text x="490" y="202">2024</text><text x="690" y="202">2025</text><text x="1040" y="202">2026</text>
+ </g>
+ <g stroke="#8da2b3" stroke-opacity=".22" stroke-dasharray="3 7">
+  <path d="M330 220V685"/><path d="M510 220V685"/><path d="M710 220V685"/><path d="M1060 220V685"/>
+ </g>
+ <g font-size="13" fill="#d6e0e8">
+  <text x="72" y="275" font-weight="600">内存管理</text><text x="72" y="296" fill="#8ea2b2">Memory Layout</text>
+  <text x="72" y="390" font-weight="600">多级缓存</text><text x="72" y="411" fill="#8ea2b2">Cache Hierarchy</text>
+  <text x="72" y="505" font-weight="600">稀疏访问</text><text x="72" y="526" fill="#8ea2b2">Sparse Working Set</text>
+  <text x="72" y="620" font-weight="600">状态与所有权</text><text x="72" y="641" fill="#8ea2b2">State & Ownership</text>
+ </g>
+ <g stroke="#516b7d" stroke-width="2" fill="none">
+  <path d="M280 285H1350"/><path d="M280 400H1350"/><path d="M280 515H1350"/><path d="M280 630H1350"/>
+ </g>
+ <g>
+  <circle cx="330" cy="285" r="8" fill="#69b6c7"/><circle cx="510" cy="285" r="8" fill="#69b6c7"/>
+  <circle cx="690" cy="285" r="8" fill="#69b6c7"/><circle cx="1060" cy="285" r="8" fill="#69b6c7"/>
+  <circle cx="710" cy="400" r="8" fill="#d6a477"/><circle cx="850" cy="400" r="8" fill="#d6a477"/><circle cx="1080" cy="400" r="8" fill="#d6a477"/><circle cx="1280" cy="400" r="8" fill="#d6a477"/>
+  <circle cx="1010" cy="515" r="8" fill="#8fb98d"/><circle cx="1210" cy="515" r="8" fill="#8fb98d"/>
+  <circle cx="910" cy="630" r="8" fill="#b39acb"/><circle cx="1120" cy="630" r="8" fill="#b39acb"/><circle cx="1300" cy="630" r="8" fill="#b39acb"/>
+ </g>
+ <g font-size="14" font-weight="600">
+  <text x="330" y="255" text-anchor="middle">Paged KV</text><text x="510" y="255" text-anchor="middle">Prefix / Radix</text><text x="690" y="255" text-anchor="middle">KV Quantization</text><text x="1060" y="255" text-anchor="middle">Unified Layout</text>
+  <text x="710" y="370" text-anchor="middle">GPU + CPU</text><text x="850" y="370" text-anchor="middle">L3 / Remote</text><text x="1080" y="370" text-anchor="middle">Hybrid State</text><text x="1280" y="370" text-anchor="middle">Prefetch / SSD</text>
+  <text x="1010" y="485" text-anchor="middle">HiSparse</text><text x="1210" y="485" text-anchor="middle">Hot Working Set</text>
+  <text x="910" y="600" text-anchor="middle">P/D KV Transfer</text><text x="1120" y="600" text-anchor="middle">DSA Layer Split</text><text x="1300" y="600" text-anchor="middle">Unified Radix</text>
+ </g>
+ <g font-size="12" fill="#9fb1bf">
+  <text x="330" y="310" text-anchor="middle">2023</text><text x="510" y="310" text-anchor="middle">2024</text><text x="690" y="310" text-anchor="middle">2025</text><text x="1060" y="310" text-anchor="middle">2026</text>
+  <text x="710" y="425" text-anchor="middle">HiCache L1/L2</text><text x="850" y="425" text-anchor="middle">HiCache L3</text><text x="1080" y="425" text-anchor="middle">Recurrent / Draft</text><text x="1280" y="425" text-anchor="middle">L3 pipeline</text>
+  <text x="1010" y="540" text-anchor="middle">Host KV + GPU Buffer</text><text x="1210" y="540" text-anchor="middle">Top-K / Swap-in</text>
+  <text x="910" y="655" text-anchor="middle">跨节点数据通路</text><text x="1120" y="655" text-anchor="middle">Layer 维度分片</text><text x="1300" y="655" text-anchor="middle">混合状态统一管理</text>
+ </g>
+ <g transform="translate(72 710)" font-size="12" fill="#9fb1bf">
+  <circle cx="5" cy="0" r="5" fill="#69b6c7"/><text x="18" y="4">内存布局</text>
+  <circle cx="125" cy="0" r="5" fill="#d6a477"/><text x="138" y="4">多级缓存</text>
+  <circle cx="245" cy="0" r="5" fill="#8fb98d"/><text x="258" y="4">稀疏访问</text>
+  <circle cx="365" cy="0" r="5" fill="#b39acb"/><text x="378" y="4">状态与所有权</text>
+ </g>
+</g></svg><figcaption>Figure 1. KV Cache 技术演进的四条工程路线。时间点代表可追溯的工程里程碑，不等同于论文首次提出时间。</figcaption></figure>
 <div id="article-content"><p>正在加载技术报告…</p></div>
 <footer class="end">YXM Knowledge Base · KV Cache专题<br><br><a href="./SGLang-vLLM工程落地与研究阶段分类.md">查看原始 Markdown</a><a href="./README.md">专题索引</a><a href="../">返回知识库</a></footer>
 </article></main>
