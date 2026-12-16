@@ -1,55 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 760" role="img" aria-labelledby="title desc">
-<title id="title">KV Cache 技术演进路线图</title><desc id="desc">2023至2026年KV Cache在内存管理、多级缓存、稀疏访问和状态管理四条技术路线上的演进。</desc>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg class="roadmap-svg" viewBox="0 0 1440 860" role="img" aria-labelledby="roadmap-title roadmap-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="roadmap-title">KV Cache 优化技术时间线</title><desc id="roadmap-desc">按时间排列并分为容量扩展、精度压缩、内容复用与精简、稀疏访问、分布式传输与状态管理五条技术路线。点击方块跳转到正文。</desc>
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101d2b"/><stop offset="1" stop-color="#172a3b"/></linearGradient>
- <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#63b3c9"/><stop offset="1" stop-color="#d69b72"/></linearGradient>
- <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#8ba0b4" stroke-opacity=".09" stroke-width="1"/></pattern>
- <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
+ <linearGradient id="road-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fbfaf7"/><stop offset="1" stop-color="#f1eee8"/></linearGradient>
+ <style>
+ .axis{stroke:#b9b4aa;stroke-width:2}.year{font:600 15px Inter,Arial,sans-serif;fill:#77746d}.lane-title{font:600 16px Inter,Arial,'PingFang SC',sans-serif;fill:#282923}.lane-sub{font:11px Inter,Arial,sans-serif;fill:#8c887f;letter-spacing:.08em}.branch{fill:none;stroke-width:2;opacity:.65}.node rect{stroke-width:1.4;rx:7;transition:transform .18s,filter .18s,stroke-width .18s}.node text{font:600 13px Inter,Arial,'PingFang SC',sans-serif;pointer-events:none}.node .sub{font:11px Inter,Arial,'PingFang SC',sans-serif;font-weight:400;opacity:.72}.node:hover rect,.node:focus rect{stroke-width:2.5;filter:drop-shadow(0 4px 5px #20202022)}.node:focus{outline:none}.node{cursor:pointer}.node-cap rect{fill:#e7f0ef;stroke:#6f9d98}.node-cap text{fill:#315e59}.node-prec rect{fill:#f4eadf;stroke:#c49365}.node-prec text{fill:#80572f}.node-content rect{fill:#eeebf5;stroke:#9987b7}.node-content text{fill:#594b76}.node-sparse rect{fill:#eaf0e2;stroke:#91a66f}.node-sparse text{fill:#53683b}.node-dist rect{fill:#e8edf4;stroke:#849ab8}.node-dist text{fill:#435873}
+ </style>
 </defs>
-<rect width="1440" height="760" rx="22" fill="url(#bg)"/><rect width="1440" height="760" rx="22" fill="url(#grid)"/>
-<circle cx="1120" cy="100" r="180" fill="#3b8194" opacity=".12" filter="url(#soft)"/>
-<g font-family="Inter,Arial,'PingFang SC',sans-serif" fill="#e8edf1">
- <text x="72" y="62" font-size="14" letter-spacing="3" fill="#8da6b8">KV CACHE / DEVELOPMENT ROADMAP</text>
- <text x="72" y="112" font-size="30" font-weight="600">KV Cache 发展路线</text>
- 
- <g font-size="13" fill="#93a7b7">
-  <text x="310" y="202">2023</text><text x="490" y="202">2024</text><text x="690" y="202">2025</text><text x="1040" y="202">2026</text>
- </g>
- <g stroke="#8da2b3" stroke-opacity=".22" stroke-dasharray="3 7">
-  <path d="M330 220V685"/><path d="M510 220V685"/><path d="M710 220V685"/><path d="M1060 220V685"/>
- </g>
- <g font-size="13" fill="#d6e0e8">
-  <text x="72" y="275" font-weight="600">内存管理</text><text x="72" y="296" fill="#8ea2b2">Memory Layout</text>
-  <text x="72" y="390" font-weight="600">多级缓存</text><text x="72" y="411" fill="#8ea2b2">Cache Hierarchy</text>
-  <text x="72" y="505" font-weight="600">稀疏访问</text><text x="72" y="526" fill="#8ea2b2">Sparse Working Set</text>
-  <text x="72" y="620" font-weight="600">状态与所有权</text><text x="72" y="641" fill="#8ea2b2">State & Ownership</text>
- </g>
- <g stroke="#516b7d" stroke-width="2" fill="none">
-  <path d="M280 285H1350"/><path d="M280 400H1350"/><path d="M280 515H1350"/><path d="M280 630H1350"/>
- </g>
- <g>
-  <circle cx="330" cy="285" r="8" fill="#69b6c7"/><circle cx="510" cy="285" r="8" fill="#69b6c7"/>
-  <circle cx="690" cy="285" r="8" fill="#69b6c7"/><circle cx="1060" cy="285" r="8" fill="#69b6c7"/>
-  <circle cx="710" cy="400" r="8" fill="#d6a477"/><circle cx="850" cy="400" r="8" fill="#d6a477"/><circle cx="1080" cy="400" r="8" fill="#d6a477"/><circle cx="1280" cy="400" r="8" fill="#d6a477"/>
-  <circle cx="1010" cy="515" r="8" fill="#8fb98d"/><circle cx="1210" cy="515" r="8" fill="#8fb98d"/>
-  <circle cx="910" cy="630" r="8" fill="#b39acb"/><circle cx="1120" cy="630" r="8" fill="#b39acb"/><circle cx="1300" cy="630" r="8" fill="#b39acb"/>
- </g>
- <g font-size="14" font-weight="600">
-  <text x="330" y="255" text-anchor="middle">Paged KV</text><text x="510" y="255" text-anchor="middle">Prefix / Radix</text><text x="690" y="255" text-anchor="middle">KV Quantization</text><text x="1060" y="255" text-anchor="middle">Unified Layout</text>
-  <text x="710" y="370" text-anchor="middle">GPU + CPU</text><text x="850" y="370" text-anchor="middle">L3 / Remote</text><text x="1080" y="370" text-anchor="middle">Hybrid State</text><text x="1280" y="370" text-anchor="middle">Prefetch / SSD</text>
-  <text x="1010" y="485" text-anchor="middle">HiSparse</text><text x="1210" y="485" text-anchor="middle">Hot Working Set</text>
-  <text x="910" y="600" text-anchor="middle">P/D KV Transfer</text><text x="1120" y="600" text-anchor="middle">DSA Layer Split</text><text x="1300" y="600" text-anchor="middle">Unified Radix</text>
- </g>
- <g font-size="12" fill="#9fb1bf">
-  <text x="330" y="310" text-anchor="middle">2023</text><text x="510" y="310" text-anchor="middle">2024</text><text x="690" y="310" text-anchor="middle">2025</text><text x="1060" y="310" text-anchor="middle">2026</text>
-  <text x="710" y="425" text-anchor="middle">HiCache L1/L2</text><text x="850" y="425" text-anchor="middle">HiCache L3</text><text x="1080" y="425" text-anchor="middle">Recurrent / Draft</text><text x="1280" y="425" text-anchor="middle">L3 pipeline</text>
-  <text x="1010" y="540" text-anchor="middle">Host KV + GPU Buffer</text><text x="1210" y="540" text-anchor="middle">Top-K / Swap-in</text>
-  <text x="910" y="655" text-anchor="middle">跨节点数据通路</text><text x="1120" y="655" text-anchor="middle">Layer 维度分片</text><text x="1300" y="655" text-anchor="middle">混合状态统一管理</text>
- </g>
- <g transform="translate(72 710)" font-size="12" fill="#9fb1bf">
-  <circle cx="5" cy="0" r="5" fill="#69b6c7"/><text x="18" y="4">内存布局</text>
-  <circle cx="125" cy="0" r="5" fill="#d6a477"/><text x="138" y="4">多级缓存</text>
-  <circle cx="245" cy="0" r="5" fill="#8fb98d"/><text x="258" y="4">稀疏访问</text>
-  <circle cx="365" cy="0" r="5" fill="#b39acb"/><text x="378" y="4">状态与所有权</text>
- </g>
-</g></svg>
+<rect width="1440" height="860" rx="12" fill="url(#road-bg)"/>
+<text x="38" y="44" class="year" style="letter-spacing:.16em">KV CACHE / EVOLUTION</text>
+<path d="M270 112H1380" class="axis"/>
+<path d="M270 102V122M535 102V122M800 102V122M1065 102V122M1380 102V122" class="axis"/>
+<g class="year" text-anchor="middle"><text x="270" y="91">2023</text><text x="535" y="91">2024</text><text x="800" y="91">2025</text><text x="1065" y="91">2026</text><text x="1380" y="91">演进</text></g>
+<g opacity=".45" stroke="#d4d0c8" stroke-dasharray="3 7"><path d="M270 130V815M535 130V815M800 130V815M1065 130V815M1380 130V815"/></g>
+<g>
+ <path d="M270 112V168H1380" class="branch" stroke="#6f9d98"/>
+ <path d="M270 112V300H1380" class="branch" stroke="#c49365"/>
+ <path d="M270 112V432H1380" class="branch" stroke="#9987b7"/>
+ <path d="M270 112V564H1380" class="branch" stroke="#91a66f"/>
+ <path d="M270 112V696H1380" class="branch" stroke="#849ab8"/>
+</g>
+<g transform="translate(38 0)">
+ <text class="lane-title" y="164">容量扩展与分层</text><text class="lane-sub" y="184">CAPACITY / HIERARCHY</text>
+ <text class="lane-title" y="296">表示精度与压缩</text><text class="lane-sub" y="316">PRECISION / QUANTIZATION</text>
+ <text class="lane-title" y="428">内容复用与精简</text><text class="lane-sub" y="448">REUSE / EVICTION</text>
+ <text class="lane-title" y="560">稀疏访问与工作集</text><text class="lane-sub" y="580">SPARSE ACCESS / WORKING SET</text>
+ <text class="lane-title" y="692">分布式传输与状态</text><text class="lane-sub" y="712">TRANSFER / STATE / OWNERSHIP</text>
+</g>
+<!-- Capacity lane -->
+<a class="node node-cap" href="#tech-paged-kv" aria-label="Paged KV，跳转到章节"><rect x="292" y="140" width="132" height="56"/><text x="358" y="163" text-anchor="middle">Paged KV</text><text class="sub" x="358" y="181" text-anchor="middle">块化分配</text></a>
+<a class="node node-cap" href="#tech-offload" aria-label="CPU Offload，跳转到章节"><rect x="560" y="140" width="142" height="56"/><text x="631" y="163" text-anchor="middle">CPU Offload</text><text class="sub" x="631" y="181" text-anchor="middle">HBM → DRAM</text></a>
+<a class="node node-cap" href="#tech-hicache" aria-label="HiCache，跳转到章节"><rect x="835" y="140" width="132" height="56"/><text x="901" y="163" text-anchor="middle">HiCache</text><text class="sub" x="901" y="181" text-anchor="middle">L1 / L2 / L3</text></a>
+<a class="node node-cap" href="#tech-hicache" aria-label="L3 Cache，跳转到章节"><rect x="1110" y="140" width="150" height="56"/><text x="1185" y="163" text-anchor="middle">Remote KV / L3</text><text class="sub" x="1185" y="181" text-anchor="middle">集群级容量</text></a>
+<!-- Precision lane -->
+<a class="node node-prec" href="#tech-quantization" aria-label="KV Quantization，跳转到章节"><rect x="575" y="272" width="154" height="56"/><text x="652" y="295" text-anchor="middle">KV Quantization</text><text class="sub" x="652" y="313" text-anchor="middle">FP8 / INT8</text></a>
+<a class="node node-prec" href="#tech-turboquant" aria-label="TurboQuant，跳转到章节"><rect x="865" y="272" width="144" height="56"/><text x="937" y="295" text-anchor="middle">TurboQuant</text><text class="sub" x="937" y="313" text-anchor="middle">低比特表示</text></a>
+<a class="node node-prec" href="#tech-hqekv" aria-label="HqeKV，跳转到章节"><rect x="1135" y="272" width="138" height="56"/><text x="1204" y="295" text-anchor="middle">HqeKV</text><text class="sub" x="1204" y="313" text-anchor="middle">混合精度预算</text></a>
+<!-- Content reuse and reduction -->
+<a class="node node-content" href="#tech-prefix-cache" aria-label="Prefix Cache，跳转到章节"><rect x="415" y="404" width="148" height="56"/><text x="489" y="427" text-anchor="middle">Prefix / Radix</text><text class="sub" x="489" y="445" text-anchor="middle">前缀复用</text></a>
+<a class="node node-content" href="#tech-eviction" aria-label="Token Eviction，跳转到章节"><rect x="840" y="404" width="148" height="56"/><text x="914" y="427" text-anchor="middle">Token Eviction</text><text class="sub" x="914" y="445" text-anchor="middle">重要性筛选</text></a>
+<a class="node node-content" href="#tech-hqekv" aria-label="KV Compression，跳转到章节"><rect x="1110" y="404" width="160" height="56"/><text x="1190" y="427" text-anchor="middle">KV Compression</text><text class="sub" x="1190" y="445" text-anchor="middle">聚类 / 行为保持</text></a>
+<!-- Sparse lane -->
+<a class="node node-sparse" href="#tech-hisparse" aria-label="HiSparse，跳转到章节"><rect x="970" y="536" width="142" height="56"/><text x="1041" y="559" text-anchor="middle">HiSparse</text><text class="sub" x="1041" y="577" text-anchor="middle">Host KV + GPU Buffer</text></a>
+<a class="node node-sparse" href="#tech-hisparse" aria-label="Shared-index Prefetch，跳转到章节"><rect x="1190" y="536" width="158" height="56"/><text x="1269" y="559" text-anchor="middle">Shared-index</text><text class="sub" x="1269" y="577" text-anchor="middle">Prefetch / Swap-in</text></a>
+<!-- Distributed lane -->
+<a class="node node-dist" href="#tech-pd-transfer" aria-label="P/D Transfer，跳转到章节"><rect x="580" y="668" width="152" height="56"/><text x="656" y="691" text-anchor="middle">P/D Transfer</text><text class="sub" x="656" y="709" text-anchor="middle">KV 跨实例迁移</text></a>
+<a class="node node-dist" href="#tech-layer-split" aria-label="DSA Cache Layer Split，跳转到章节"><rect x="955" y="668" width="164" height="56"/><text x="1037" y="691" text-anchor="middle">Layer Split</text><text class="sub" x="1037" y="709" text-anchor="middle">Layer 所有权分片</text></a>
+<a class="node node-dist" href="#tech-hybrid-state" aria-label="Unified Hybrid State，跳转到章节"><rect x="1190" y="668" width="158" height="56"/><text x="1269" y="691" text-anchor="middle">Unified State</text><text class="sub" x="1269" y="709" text-anchor="middle">KV + Recurrent State</text></a>
+<g transform="translate(270 790)" font-family="Inter,Arial,'PingFang SC',sans-serif" font-size="11" fill="#8c887f"><text>方向之间存在交叉：量化可叠加分层缓存，稀疏访问可与 Host Offload 组合。</text></g>
+</svg>
