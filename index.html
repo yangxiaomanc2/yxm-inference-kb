@@ -253,6 +253,12 @@ function card(row){
 }
 
 function render(rows){
+  // KV Cache 专题统一指向仓库内的新网页，避免 Supabase 中的旧 href 覆盖本地入口。
+  rows=rows.map(r=>{
+    const d=r.data||{};
+    const isKvCache=d.tag==='KV Cache'||/KV\\s*Cache/i.test(d.title||'')||/KVCache/i.test(d.title||'');
+    return isKvCache?{...r,data:{...d,href:'KV-Cache优化技术/index.html'}}:r;
+  });
   // 仓库内的技术报告卡片：即使 Supabase 卡片数据暂时不可用，也保证报告有入口。
   if(!rows.some(r=>r.data?.title==='KV Cache 推理优化：历史脉络与近期热点')){
     rows=[...rows,{id:'local-kv-cache-report',section:'series',sort:140,data:{
