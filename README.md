@@ -16,7 +16,7 @@
 | [OpenRSI 框架与创新点](./article.html?p=openrsi) | AI4AI / 递归自我改进：搜索—经验—训练闭环、Frontis-MA1 的奖励设计 |
 | [从原材料到大模型：AI 算力产业全链路关键技术](./ai-compute-supply-chain/) | 材料、设备、芯片设计、晶圆制造、先进封装、计算卡、数据中心、训练与推理的完整技术地图 |
 | [推理优化知识概览](./推理优化知识概览/) | 学习地图：从并行策略到 kernel 开发，带前置依赖、动手练习与官方资料入口 |
-| [当前大模型Thinking模式与实现](./当前大模型Thinking模式与实现/) | Thinking/Reasoning 模式、厂商接口、推理训练、vLLM/SGLang 服务端实现与评测方法 |
+| [当前大模型Thinking模式与实现](./当前大模型Thinking模式与实现/) | Thinking/Reasoning 模式、厂商接口、推理训练、vLLM/SGLang 服务端实现与评测方法 |\n| [KV Cache 优化技术](./KV-Cache优化技术/) | SGLang/vLLM 已集成能力、条件支持、其他引擎实现与研究阶段技术分类 |
 
 ## 关于内容形态
 
