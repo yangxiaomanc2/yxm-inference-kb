@@ -145,7 +145,7 @@ P/D 分离解决的是算力资源解耦和 TTFT/TPOT 调优问题；KV Transfer
 
 # 第 1 章：HiCache —— 从 GPU Prefix Cache 到多级、分布式 KV 状态缓存
 
-<badge>近半年最值得跟踪的系统方向</badge>
+**重点技术方向**
 
 ## 1.1 核心思想
 
@@ -274,7 +274,7 @@ H2D Transfer:        [Load N+1 KV]       [Load N+2 KV]
 
 # 第 2 章：HiSparse —— 面向 Sparse Attention 的 Host KV + GPU 热工作集
 
-<badge>近半年非常活跃的方向</badge>
+**重点技术方向**
 
 ## 2.1 为什么需要 HiSparse
 
@@ -391,7 +391,7 @@ vLLM 也有 HiSparse 的主线集成与持续优化：
 
 # 第 3 章：DSA Cache Layer Split —— 沿 Layer 维度分片 KV 所有权
 
-<badge>长上下文 Prefill 的重要结构性优化</badge>
+**重点技术方向**
 
 ## 3.1 它解决什么问题
 
