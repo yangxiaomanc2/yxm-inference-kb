@@ -10,6 +10,6 @@
 
 ## 主报告
 
-[KV Cache 推理优化技术全景：历史脉络、近期热点与前沿研究](./SGLang-vLLM工程落地与研究阶段分类.md)
+[打开 KV Cache 专题网页](./index.html) · [阅读 Markdown 原文](./SGLang-vLLM工程落地与研究阶段分类.md)
 
 **核对日期：2026-12-16。** GitHub PR 统计是关键词活跃度指标，不等于独立功能数或生产部署验证。实际支持范围需结合框架版本、GPU、Attention Backend、模型结构和并行拓扑复核。
