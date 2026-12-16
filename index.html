@@ -248,11 +248,22 @@ function card(row){
     const {error}=await sb.from('pages_blocks').delete().eq('id',row.id);
     if(error) banner('删除失败：'+error.message); else refresh();
   };
-  ops.append(ed,rm);el.appendChild(ops);
+  ops.append(ed,rm);if(!String(row.id||'').startsWith('local-'))el.appendChild(ops);
   return el;
 }
 
 function render(rows){
+  // 仓库内的技术报告卡片：即使 Supabase 卡片数据暂时不可用，也保证报告有入口。
+  if(!rows.some(r=>r.data?.title==='KV Cache 优化：SGLang / vLLM 落地与研究进展')){
+    rows=[...rows,{id:'local-kv-cache-report',section:'series',sort:140,data:{
+      title:'KV Cache 优化：SGLang / vLLM 落地与研究进展',
+      subtitle:'工程实现核对 · 研究阶段分类 · 2026-12-16',
+      tag:'KV Cache',
+      body:'区分 SGLang/vLLM 已集成能力、条件支持、其他引擎实现与论文研究原型。\n- Prefix Cache、FP8/FP4 KV、HiCache、Offloading、P/D Transfer\n- Cold-page Quantization、TriAttention、HCAttention、HqeKV、KVCC 等\n- 面向长上下文、MLA/DSA 与 P/D 部署的验证路线',
+      href:'KV-Cache优化技术/index.html',
+      note:'按官方文档、支持矩阵和公开论文核对；未找到主线证据不等于绝对不存在第三方实现。'
+    }}];
+  }
   const hero=rows.find(r=>r.section==='hero');
   $('#eyebrow').textContent=hero?.data?.eyebrow||DEFAULTS[0].data.eyebrow;
   const box=$('#groups');box.textContent='';
