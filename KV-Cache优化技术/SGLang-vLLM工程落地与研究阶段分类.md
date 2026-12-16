@@ -1,767 +1,578 @@
-# KV Cache 推理优化技术全景：历史脉络、近期热点与前沿研究
+# KV Cache 优化：技术演进与关键实现
 
-> **资料核对日期：2026-12-16**  
-> **重点观察窗口：2026-06-16 至 2026-12-16**  
-> **研究对象：** 大模型推理中的 KV Cache 存储、复用、分层、传输、稀疏化与动态压缩。  
-> **主要证据：** SGLang / vLLM 官方文档、GitHub 主线 PR、项目博客及公开论文。  
-> **阅读方式：** 先看时间线，再看第 0 章的基础技术，随后重点阅读 HiCache、HiSparse、Layer Split 等近期工程热点，最后看尚未进入主流引擎主线的研究方向。
+## KV Cache 发展路线
+
+![KV Cache 发展路线](./kv-cache-evolution.svg)
 
 ---
 
-## KV Cache 技术演进时间线
+## 0. 基础技术：KV Cache 的存储、复用与传输
 
-这张图按“技术首次提出或进入主流推理引擎的可核实里程碑”排列。不同技术的论文提出时间、PR 创建时间、PR 合并时间和正式发布版本可能不同；图中标注的是可追溯的代表性工程节点，不代表学术界最早提出时间。
+### 0.1 Block / Paged KV：从连续分配到页式管理
 
-![KV Cache 技术演进路线图](./kv-cache-evolution.svg)
+将每个请求的 KV 从连续 Tensor 拆成固定 Token 数的 Block/Page，由 Block Table 将逻辑 Token 位置映射到物理 Page。
 
-> 图中按工程代表性里程碑组织，不等同于论文首次提出时间。可在 [SVG 源文件](./kv-cache-evolution.svg) 中查看和编辑。
+对单层、单请求，KV 的逻辑地址可表示为：
 
-### 一眼看懂演进方向
+`physical_block = block_table[lfloor token_pos / block_size floor]`
 
-```text
-Block 化管理
-    ↓
-Prefix / Radix 复用
-    ↓
-KV 低精度表示（FP8 / FP4 / TurboQuant）
-    ↓
-GPU → CPU → SSD / Remote Store 多级缓存
-    ↓
-P/D 分离：KV 成为跨节点传输对象
-    ↓
-面向稀疏 Attention 的 KV 分层（HiSparse）
-    ↓
-按层切分 KV 所有权（DSA Cache Layer Split）
-    ↓
-混合模型状态统一缓存（Unified Radix / HiCache）
-    ↓
-未来：动态精度 + 动态淘汰 + 预测预取 + Attention 联合调度
-```
+`offset = token_pos \bmod block_size`
 
-> **时间线的边界：** PagedAttention、Prefix/Radix Cache、FP8 KV、CPU Offloading 和 P/D 分离是近半年之前已形成的基础设施。本报告不把它们包装成“最近半年新技术”，而是在第 0 章简要说明，后续重点放在近期的新架构与新优化。
+**解决的问题**
+- 请求长度动态变化时的外部碎片与大块连续显存分配。
+- 请求并发、抢占、释放时的细粒度内存管理。
+- Prefix 共享、KV 迁移、Offload 和分布式传输的统一管理粒度。
 
----
+**关键实现对象**
+- Block/Page Pool：管理物理 KV 页的分配与回收。
+- Block Table / Slot Mapping：逻辑 Token 到物理 KV 地址的映射。
+- Refcount：多个请求共享 Prefix Page 时维护引用关系。
+- Eviction：在显存压力下选择可回收的缓存页。
 
-# 第 0 章：近半年之前形成的 KV Cache 基础技术
+Paged KV 只改变内存组织，不改变 KV 的数学表示，也不减少单 Token KV 字节数。Page Size 越大，元数据与调度开销通常越低，但尾部浪费和细粒度回收能力会变差。
 
-本章只介绍技术作用和解决的问题，不讨论它们分别在哪个引擎中落地。
+### 0.2 Prefix Cache / Radix Cache：复用已计算前缀
 
-## 0.1 Block 化 KV Cache / Paged KV
+缓存键来自 Token 序列（通常还需纳入模型、LoRA、位置编码及其他影响 KV 的上下文标识）。新请求到达时，查找最长可复用前缀，只对未命中后缀执行 Prefill。
 
-将连续 KV Tensor 拆成固定大小的 Block/Page，通过 Block Table 或页表式映射管理 KV 的分配、释放、复用。
+**Radix Tree 的组织方式**
+- 边或节点表示一段 Token 序列；公共前缀合并为共享路径。
+- 节点关联对应 KV Page、子节点、引用计数和缓存层位置。
+- 插入新前缀时按最长公共前缀拆分节点。
+- 请求结束后，KV 可保留在树中供后续请求命中；显存压力下按策略淘汰可释放节点。
 
-主要解决：
-- 不同请求长度差异导致的显存碎片。
-- 请求动态进入、退出时 KV 内存难以高效管理。
-- Prefix 复用、KV 迁移和分布式传输缺乏统一管理粒度。
+**收益边界**
+- 直接减少重复 Prefill FLOPs、TTFT 和共享 Prompt 的算力消耗。
+- 不减少单个请求 Decode 时需要访问的历史 KV。
+- 只对 Token 级完全匹配的前缀复用；语义相似不构成命中。
+- 多租户场景还需处理缓存隔离、哈希碰撞、租户安全与路由局部性。
 
-需要区分：Block 化主要是内存组织和管理方式，本身不减少每个 Token 的 KV 表示字节数。
+SGLang 的 RadixAttention 将前缀树与请求调度、KV 生命周期结合；混合 Attention 模型还需要在命中边界同时恢复 SWA 窗口、Mamba/Linear Attention 状态等，见 [Unified Radix Cache](https://www.sglang.io/blog/unified-radix-cache)。
 
-## 0.2 Prefix Cache / Radix Cache
+### 0.3 KV Quantization：降低驻留容量与读取带宽
 
-利用 Token 前缀完全相同这一条件复用已经计算过的 KV，避免重复 Prefill。
+对 KV 做低比特表示，降低 HBM 占用以及 Decode Attention 的 KV 读取流量。
 
-- Prefix Cache 是功能概念：缓存并复用相同前缀。
-- Radix Tree / Radix Cache 是一种组织和查找前缀的结构。
-- RadixAttention 将前缀树缓存与 Attention 请求处理结合。
-- 命中依赖 Token 序列一致，不是语义相似就能复用。
-
-主要收益：减少重复 Prefill 计算、降低 TTFT、提高共享 Prompt 场景的有效吞吐。
-
-## 0.3 FP8 / FP4 KV Cache
-
-将 KV 从 BF16/FP16 转成低比特表示，降低 HBM 占用和 KV 读取流量。
-
-| 格式 | 相对 BF16 理论存储量 | 主要问题 |
+| 格式 | 相对 BF16 理论数据量 | 主要工程问题 |
 |---|---:|---|
-| FP8 | 约 1/2 | Scale 粒度、量化误差、Kernel 是否融合 |
-| FP4 | 约 1/4 | Scale/Block 元数据、硬件与 Attention Backend 限制 |
-| INT8 | 约 1/2 | 对称/非对称量化、RoPE 维度、反量化开销 |
+| FP8 / INT8 | 1/2 | Scale 粒度、量化误差、Attention Kernel 是否直接消费低精度 KV |
+| FP4 / INT4 | 1/4 | Block Scale/元数据、反量化开销、硬件与 Kernel 覆盖 |
+| 混合精度 | 依层/Head/Token 而定 | 元数据索引、非规则访存、Kernel 分支与调度开销 |
 
-理论容量收益不等于吞吐同比例增长。真正收益取决于 KV 是否是瓶颈、Attention Kernel 是否直接消费低精度数据，以及量化/反量化是否进入关键路径。
+对标准 MHA/GQA，KV 原始存储量可估算为：
 
-## 0.4 CPU KV Offloading / 多级缓存
+`M_{KV}=2\times L\times B\times S\times H_{kv}\times D_h\times bytes`
 
-把暂时不在 GPU 活跃工作集中的 KV 保存到 Host DRAM，必要时再恢复；进一步扩展到 SSD 或远端存储。
+其中 2 对应 K/V，L 为层数，B 为请求数，S 为序列长度。MLA 等结构应按实际缓存的 Latent/压缩表示计算，不能直接套用 MHA 公式。
 
-典型层级：
+**性能判断不能只看压缩比：**
+- 若瓶颈是 HBM 容量，量化可提高并发或上下文长度。
+- 若 Decode 受 KV 带宽限制，低比特 Attention Kernel 才可能转化为 TPOT/吞吐收益。
+- 若 Kernel 内部先反量化成 BF16 再计算，容量收益仍在，但带宽与计算收益可能被抵消。
+- Prefill 与 Decode 对量化格式的收益可能不同；大 Head Dim、SWA 层和混合 Attention 模型需要分层验证。
+
+vLLM 对 FP8 KV 的评测指出，精度修复、Head Dim 和 Sliding Window 层处理会显著影响结果，不能将“FP8 理论减半”直接等同于端到端速度翻倍：[FP8 KV Cache 技术评测](https://github.com/vllm-project/vllm-project.github.io/blob/main/_posts/2026-04-22-fp8-kvcache.md)。
+
+### 0.4 CPU Offload / Tiered KV：扩大缓存容量
+
+将不活跃 KV 从 GPU HBM 迁移到 Host DRAM，必要时扩展到 SSD 或远端 KV Store。
 
 ```text
-GPU HBM (热数据)
-    ↕
-CPU DRAM (温数据 / staging)
-    ↕
-SSD / Distributed KV Store (冷数据)
+GPU HBM  --D2H-->  Pinned Host DRAM  --异步 IO/RDMA-->  SSD / Remote Store
+   ^                     |                                  |
+   +------ H2D / DMA -----+----------- Restore -------------+
 ```
 
-核心权衡不是单纯的容量，而是：
+典型数据路径：
+1. Cache Manager 选择可卸载 Page，建立 Host/Remote 元数据与索引。
+2. D2H 将 KV 写入 Host Pool；若继续下沉，则由 Host 或 Direct I/O 写入二级存储。
+3. 请求命中下层缓存时，查找 KV 所在 Tier，分配目标 GPU Page。
+4. 异步恢复 KV；完成后更新 Page 映射、引用和请求可见状态。
+5. 通过预取、流水线和计算重叠隐藏传输时间。
+
+**关键权衡**
+- Host Pool 是否 pinned、NUMA 是否与 GPU 亲和。
+- D2H/H2D 是否使用独立 Copy Engine，是否与 Attention/Prefill 竞争 PCIe/NVLink 带宽。
+- SSD/远端读写是否批量化，是否有 staging、校验和失败重试。
 - 命中后恢复是否比重新 Prefill 更便宜。
-- D2H/H2D、Host/SSD、跨节点传输是否可重叠。
-- 淘汰与预取是否会挤占计算和网络资源。
-- 多级缓存的一致性、元数据和失败恢复成本。
+- 淘汰、预取与请求调度是否造成缓存抖动或无效搬运。
 
-## 0.5 P/D 分离与 KV Transfer
+vLLM 的 OffloadingConnector 将 offload 接入异步 KV Connector 生命周期，提供 CPU、Tiering 和文件层等 Spec；GPU/CPU DMA 可与模型计算并行：[KV Offloading Usage](https://docs.vllm.ai/en/latest/features/kv_offloading_usage/)。
 
-Prefill 与 Decode 放在不同实例或节点，Prefill 计算 KV 后传给 Decode 使用。
+### 0.5 P/D Disaggregation：KV 成为跨实例数据对象
 
-P/D 分离解决的是算力资源解耦和 TTFT/TPOT 调优问题；KV Transfer 是其关键数据通路。传输性能取决于：
-- KV Layout 是否适合大块 DMA/RDMA。
-- TP/PP/CP/DP 拓扑是否匹配。
-- 是否需要跨设备重排、Gather/Scatter。
-- 是否能与 Prefill/Decode 计算重叠。
-- 传输失败时能否重试、回退或重新计算。
-
----
-
-# 第 1 章：HiCache —— 从 GPU Prefix Cache 到多级、分布式 KV 状态缓存
-
-**重点技术方向**
-
-## 1.1 核心思想
-
-HiCache 不只是把 KV 从 GPU 搬到 CPU，而是把 Prefix Cache 扩展成多级缓存系统：
+Prefill 与 Decode 部署在不同实例。P 节点计算 KV，D 节点接收 KV 并开始生成。
 
 ```text
-                 HiRadixTree / Cache Controller
-                            |
-             ┌──────────────┼──────────────┐
-             |              |              |
-          L1: GPU         L2: Host       L3: External
-           HBM             DRAM          Store / SSD
-             |              |              |
-          最低延迟       大容量本地层       最大容量
-             └──────────────┼──────────────┘
-                            |
-                  Match / Prefetch / Backup
-                            |
-                     Scheduler / Request
+Request -> Prefill Worker -> KV Export / Connector -> Network -> KV Import -> Decode Worker
 ```
 
-HiRadixTree 节点不仅表示前缀 Token 区间，还记录对应 KV 位于哪些缓存层。请求到来时先做本地匹配，再按需预取；新 KV 生成后根据策略写回低层。
+性能不仅取决于网络带宽，还取决于端到端路径：
 
-## 1.2 近期演进脉络
+`T_{transfer}=T_{pack}+T_{layout}+T_{network}+T_{unpack}+T_{sync}+T_{queue}`
 
-| 时间 | 工程里程碑 | 代表 PR / 资料 |
-|---|---|---|
-| 2025-02-24 | GPU + CPU 两级缓存起步 | [#2693](https://github.com/sgl-project/sglang/pull/2693) |
-| 2025-07-07 | CPU-GPU 高效传输优化 | [#7313](https://github.com/sgl-project/sglang/pull/7313) |
-| 2025-07-18 | L3 外部存储层 | [#7704](https://github.com/sgl-project/sglang/pull/7704) |
-| 2026-04-14 | Recurrent / Auxiliary State 缓存 | [#21259](https://github.com/sgl-project/sglang/pull/21259) |
-| 2026-08-06 | Target / Draft 状态恢复 | [#30393](https://github.com/sgl-project/sglang/pull/30393) |
-| 2026-08-10 | 增量分支检查点备份 | [#33639](https://github.com/sgl-project/sglang/pull/33639) |
-| 2026-08-19 | Host Buffer-only 模式 | [#34798](https://github.com/sgl-project/sglang/pull/34798) |
-| 2026-10 | Hybrid Model 与 Mooncake L3 工程优化 | [SGLang HiCache Blog](https://www.sglang.io/blog/hicache) |
+主要设计点：
+- KV Layout 是否可直接 DMA/RDMA，还是需要跨 TP/PP/CP Rank Gather/Scatter。
+- P/D 的 TP、PP、Attention Backend 和 KV dtype 是否兼容。
+- 传输是否支持分块、增量交付和计算重叠。
+- Decode 是否需要等待全部 KV 到齐，还是可以按层/Chunk 推进。
+- 请求取消、超时、重试及 P 节点故障时，KV 状态如何清理或恢复。
 
-## 1.3 近半年最重要的优化点
+vLLM 的 KV Transfer 抽象由 KV Pipe、KV Lookup Buffer、KV Connector 组成。Lookup Buffer 用 Token/请求键关联 KV，而不是假设 P/D 两侧严格按 FIFO 顺序处理：[Distributed KV Cache Transfer](https://github.com/vllm-project/vllm/blob/main/vllm/distributed/kv_transfer/README.md)。
 
-### A. Layer-first / Page-first / Page-first-direct Layout
+---
 
-这是 HiCache 中非常值得从源码理解的部分。
+## 1. HiCache：GPU Prefix Cache 扩展为分层、分布式缓存
 
-GPU Attention 计算天然按 Layer 访问 KV，而 L3 存储更希望按 Page 批量读写。两者数据组织不同：
+### 1.1 数据结构与缓存层级
 
-- `layer_first`：数据按 Layer 组织，适合 GPU 逐层计算。
-- `page_first`：同一个 Page 的跨层 KV 尽量连续，适合 Host→L3 大块 IO。
-- `page_first_direct`：在 Page 内按 Layer 组织成适合聚合搬运的区域，减少 L2→GPU 的细碎传输。
-
-核心不是改变 KV 数学内容，而是让同一份 KV 在计算布局和存储布局之间高效搬运。
-
-**工程影响：**
-- Page-first 能减少 L3 读写的碎片化和小 IO 数量。
-- Page-first-direct 进一步改善恢复到 GPU 时的传输粒度。
-- Layout 转换自身有成本，必须测算搬运带宽收益能否覆盖重排开销。
-
-参考：[HiCache System Design](https://docs.sglang.ai/advanced_features/hicache_design)。
-
-### B. Compute-Transfer Overlap
-
-在 Prefill 计算第 N 层时，提前把第 N+1 层所需 KV 从 Host 搬到 GPU，尽量隐藏 H2D 延迟。
+HiCache 将 Prefix/Radix Cache 的 KV 存储扩展为多级：
 
 ```text
-时间 →
-GPU Compute:  [Layer N Compute] [Layer N+1 Compute] [Layer N+2 Compute]
-H2D Transfer:        [Load N+1 KV]       [Load N+2 KV]
+                 Radix Tree / Cache Controller
+                              |
+             +----------------+----------------+
+             |                |                |
+          L1: GPU          L2: Host          L3: External
+           HBM              DRAM             SSD / KV Store
+             |                |                |
+          最低延迟         本机大容量          集群共享容量
+             +----------------+----------------+
+                              |
+                    Lookup / Promote / Backup
+                              |
+                         Scheduler
 ```
 
-需要关注：
-- 预取窗口是否足够大。
-- 传输是否与计算争抢 SM、Copy Engine 或内存带宽。
-- Layer N+1 的 KV 是否能提前确定。
-- 发生 Cache Miss、请求取消或调度变化时如何处理过期预取。
+Radix 节点不仅关联 Token 前缀和 KV Page，还需要记录各层副本/位置、可用长度、引用与传输状态。L1/L2/L3 并非简单的硬件缓存自动替换：它们由 Cache Controller、请求调度器和 Connector 协同管理。
 
-### C. GPU-assisted I/O Kernel 与 Staged Write-back
+**Lookup 与 Restore**
+1. 请求按 Token 前缀查询 Radix Tree，得到最长匹配长度。
+2. 命中 L1 时直接复用 GPU Page。
+3. L1 未命中的部分若在 L2/L3，则创建 Restore 任务，申请目标 Page 并启动异步搬运。
+4. Restore 完成后更新物理映射，Scheduler 才能安全地将对应前缀交给模型执行。
+5. Prefill 产生的新 KV 按策略写入更低层，供后续请求复用。
 
-除标准异步 memcpy 外，使用 GPU Kernel 做 KV Gather、Relayout、Staging，再执行大块写回。
+**Backup / Eviction**
+- GPU Cache 保留高复用热前缀。
+- Host Cache 可作为容量层，也可仅作为 GPU 与 L3 之间的 staging。
+- L3 保存跨实例、跨进程或更长生命周期的 Prefix KV。
+- 淘汰必须同时满足引用计数、请求锁、传输任务和下层副本状态约束。
 
-代表 PR：
-- [#56252 GPU page staging for page-unified direct-linker](https://github.com/sgl-project/sglang/pull/56252)
-- [#39606 staged write-back for page-unified KV layout](https://github.com/sgl-project/sglang/pull/39606)
+### 1.2 Layout：计算访问与存储搬运的冲突
 
-#39606 的实现说明中包含 MHA 与 MLA 两类布局，并通过 GPU Relayout Kernel 把每层 KV 聚合到连续 Staging Page；其 PR 测试报告覆盖 H20 上的 MHA/MLA 正确性测试。注意该 PR 明确指出其实现范围是 Write-back Primitive，Host Pool Integration 和 Load-back 不在该 PR 范围内。
+Attention Kernel 通常按 Layer 访问 KV；外部存储与批量 DMA 则希望同一 Page 的数据尽量连续。HiCache 的 Layout 选择决定重排成本和搬运粒度。
 
-### D. Buffer-only Host Memory
-
-传统 L2 Host Cache 会长期保存 GPU KV 的副本；Buffer-only 的思路是让 Host 主要作为 GPU 与 L3 之间的传输缓冲区，避免在 L3 已保存数据的情况下，仍长期占用大量 Host DRAM 保存重复副本。
-
-适用前提：
-- L3 读写足够稳定。
-- 冷数据可以从 L3 恢复。
-- Host DRAM 更适合做短期 staging，而不是长期保留缓存。
-
-代价是 L3 恢复路径可能增加延迟；它不是所有场景都比常规 L2 Cache 更好。
-
-### E. Hybrid Model State Recovery
-
-混合模型不只有标准 Attention KV：
-- Full Attention KV。
-- Sliding Window Attention 状态。
-- Mamba / Linear Attention Recurrent State。
-- DSA Indexer Cache。
-- Speculative Decoding Draft State。
-
-如果 Prefix 命中但缺少对应的 recurrent / auxiliary state，模型就无法从该前缀正确继续。因此缓存对象逐渐从“KV Tensor”扩展为“可恢复的模型执行状态”。
-
-### F. L3 Prefetch Window
-
-2026-12-16 SGLang 有新增 PR：[#58682 Add an L3 prefetch window for HiCache and the direct linker](https://github.com/sgl-project/sglang/pull/58682)。
-
-目标是让 L3 预取更早启动，减少请求到来后才开始远端读取的等待时间。该 PR 在核对时仍为 Open，不能当作已合入能力。
-
-## 1.4 HiCache 需要重点监控的指标
-
-- L1/L2/L3 Hit Rate。
-- L3 Lookup Latency、Prefetch Latency。
-- H2D/D2H Effective Bandwidth。
-- Page Relayout Cost。
-- Compute-Transfer Overlap Ratio。
-- L3 Backup Queue Depth。
-- Restore-to-Recompute Ratio。
-- Prefix Cache Retention Time。
-
-**核心判断：** HiCache 的主要价值是延长 Prefix Cache 的有效生命周期、降低重复 Prefill，而不是直接减少每 Token KV 字节数。它最适合多轮对话、Agent 长会话、共享长 Prompt、长上下文批量请求等 Prefix 重用率高的工作负载。
-
----
-
-# 第 2 章：HiSparse —— 面向 Sparse Attention 的 Host KV + GPU 热工作集
-
-**重点技术方向**
-
-## 2.1 为什么需要 HiSparse
-
-标准 KV Cache 假设 Decode Attention 会持续访问历史 KV；但 DSA / Sparse Attention 只会访问一部分候选 Token。
-
-如果仍将所有历史 KV 常驻 GPU：
-- 很多 Token 的 KV 长时间不会被访问。
-- GPU HBM 被低频访问的 KV 占据。
-- Decode 并发受 KV 容量限制，而不是纯算力限制。
-
-HiSparse 的核心思路是：把稀疏层的大部分 KV 放在 Host Memory，仅将 Decode 当前需要的 Hot Working Set 保留在 GPU。
-
-## 2.2 数据路径
-
-```text
-                  DSA Indexer / Top-K
-                          |
-                   选择本轮 KV Token
-                          |
-                 ┌────────┴────────┐
-                 |                 |
-             GPU Hit            Host Miss
-                 |                 |
-             直接访问          Swap-in / Gather
-                 |                 |
-                 └────────┬────────┘
-                          |
-                  GPU Hot Buffer
-                          |
-                    Sparse Attention
-```
-
-以 SGLang 当前指南中的 MiniMax M3 描述为例：
-- Dense Layer 的 K/V 和 Index K 保留在 GPU。
-- Sparse Layer 的 K/V 使用 Host Memory + GPU Working Set。
-- Decode 根据稀疏索引选择需要的 KV，再将 Host Miss 的部分换入 GPU。
-
-对于 Kimi-K3.1，只有 DSA 层使用 HiSparse，KDA Recurrent State 仍留在 GPU 并按常规方式传输。
-
-## 2.3 关键实现机制
-
-### A. Host-resident KV + GPU Working Set
-
-Host Pool 保存较完整的历史 KV，GPU Device Buffer 只保存有限数量的 Token Slot。
-
-配置中的核心概念：
-- `top_k`：稀疏选择规模。
-- `device_buffer_size`：每个请求 GPU Device Buffer 的 Token Slot 数。
-- `host_to_device_ratio`：逻辑 Host Pool 相对 GPU Device Pool 的容量比例。
-- `swap_in_block_size`：Swap-in Kernel 的线程块配置。
-
-不要简单认为 `top_k` 就等于 GPU Cache 容量；实际还需要考虑索引宽度、工作集变化、并发请求数和预取空间。
-
-### B. Shared-index Prefetch
-
-某些 DSA 模型会让 Anchor Layer 计算一次 Top-K，后续多个 Skip Layer 复用同一组索引。
-
-这使得后续层的 Host Miss 可以提前预测：
-1. Anchor Layer 生成 Top-K。
-2. 计算 Host Miss 对应的 Swap-in Plan。
-3. 后续 Skip Layer 在 Side Stream 上提前搬运。
-4. 与中间 Layer 的计算重叠。
-
-这是 HiSparse 的重要性能优化：把原本位于 Decode Critical Path 的 Host→GPU 访问尽可能前移。
-
-### C. HiSparse 与 HiCache 的分工
-
-| 维度 | HiCache | HiSparse |
-|---|---|---|
-| 主要对象 | 可复用的 Prefix / 模型状态 | Sparse Attention 历史 KV |
-| 访问模式 | 新请求到来时按前缀匹配 | 每轮 Decode 根据稀疏索引访问 |
-| 主要目标 | 减少重复 Prefill、扩大缓存层级 | 扩大 Decode 可用 KV 工作集 |
-| GPU 角色 | L1 热缓存 | 稀疏 Attention 热工作集 |
-| Host 角色 | L2 Cache 或传输缓冲区 | 存放大量低频/非活跃 KV |
-| 典型瓶颈 | Prefetch、Restore、L3 IO | Swap-in、Top-K、随机访问、带宽 |
-
-二者不是简单替代关系。它们的缓存对象、访问时机和淘汰语义不同；能否组合要看模型结构、后端和具体版本。
-
-## 2.4 部署约束与模型差异
-
-SGLang 当前 HiSparse Guide 的约束包括：
-- 需要 P/D Disaggregation。
-- HiSparse 在 Decode Instance 启用。
-- Prefill Instance 不需要启用 HiSparse。
-- 部分模型需要关闭 Radix Cache。
-- MiniMax M3、Kimi-K3.1 等混合 Attention 模型有不同状态管理方式。
-- PP、Speculative Decoding 等组合存在限制，必须按当前指南和版本验证。
-
-参考：[SGLang HiSparse Guide](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hisparse_guide.mdx)。
-
-## 2.5 GitHub 活跃度观察
-
-SGLang HiSparse 在 2026-03 已有首批实现，随后持续出现性能、分配器、P/D、HiCache 数据面、SSD 层和模型适配 PR。
-
-代表性 PR：
-- [#20343 HiSparse for Sparse Attention](https://github.com/sgl-project/sglang/pull/20343)（2026-03 合入）
-- [#21591 Prefill→Decode DRAM 直接传输](https://github.com/sgl-project/sglang/pull/21591)
-- [#49473 HiCache backend data plane](https://github.com/sgl-project/sglang/pull/49473)
-- [#50005 Kimi-K3.1 DSA layers on PD decode](https://github.com/sgl-project/sglang/pull/50005)
-- [#51506 优化 Swap-in Copy Kernel](https://github.com/sgl-project/sglang/pull/51506)
-- [#57639 MiniMax M3 Host Pool 下增加 SSD Tier](https://github.com/sgl-project/sglang/pull/57639)（核对时 Open）
-- [#58046 GLM-5.3 Hybrid Attention 的 FP8 KV HiSparse TileLang Backend](https://github.com/sgl-project/sglang/pull/58046)（核对时 Open）
-
-vLLM 也有 HiSparse 的主线集成与持续优化：
-- [#51323 Host-resident sparse-MLA decode hot-buffering](https://github.com/vllm-project/vllm/pull/51323)
-- [#53781 HiSparse host-resident sparse-MLA decode hot-buffering](https://github.com/vllm-project/vllm/pull/53781)
-- [#56629 跨 TP ranks 共享 HiSparse Host Cache](https://github.com/vllm-project/vllm/pull/56629)
-- [#67510 Token-sharded sparse-MLA prefill under TP](https://github.com/vllm-project/vllm/pull/67510)
-- [#74707 HiSparse + NVFP4 QSA KV Cache](https://github.com/vllm-project/vllm/pull/74707)
-
-**核心判断：** HiSparse 不只是“把 KV 放 CPU”，而是利用 Sparse Attention 的访问稀疏性，将大容量 Host KV 与小容量 GPU 热工作集结合，并通过索引复用、预取和异步搬运降低 Decode 的访问代价。它尤其值得在 DSA/NSA/稀疏 MLA 模型上研究。
-
----
-
-# 第 3 章：DSA Cache Layer Split —— 沿 Layer 维度分片 KV 所有权
-
-**重点技术方向**
-
-## 3.1 它解决什么问题
-
-在 DSA 模型的 Prefill Context Parallel 场景中，如果每个 CP Rank 都持有完整的 KV/Indexer Cache Layer 集合，KV 容量会在 CP ranks 之间重复占用。
-
-Layer Split 改变的是 **Layer 维度的 KV 所有权**：
-
-- 不再让每个 CP Rank 都分配全部 Cache Layers。
-- 每个 Rank 只拥有一段不重叠的 Layer Range。
-- 其他 Rank 需要访问非本地 Layer Cache 时，通过跨 Rank 通信/预取获取。
-
-这与常规 Context Parallel 的 Token/Sequence 分片不同：
-
-| 机制 | 分片维度 | 每个 Rank 主要持有什么 |
-|---|---|---|
-| 常规 Prefill CP | Token / Sequence | 不同序列片段的计算数据 |
-| DSA Cache Layer Split | KV Cache Layer | 不同 Layer 区间的缓存所有权 |
-| Pipeline Parallel | 模型计算层 | 不同模型层的权重与执行阶段 |
-
-## 3.2 GLM-5.2 的实现与容量结果
-
-SGLang PR [#29421](https://github.com/sgl-project/sglang/pull/29421) 于 2026-07-09 合入。
-
-该 PR 描述：
-- 面向 GLM-5.2 的 DeepSeek Sparse Attention。
-- 要求 Prefill Context Parallel。
-- KV 与 Indexer Cache Layers 分布到 CP Ranks。
-- 每个 Rank 持有不重叠 Layer Range。
-- 在 GLM-5.2-FP8、78 Layers、CP=4、8192 Tokens 的 PR 测试场景中，单 Rank KV 内存从约 0.77 GB 降至约 0.20 GB，减少约 74%。
-
-启用方式（以对应版本文档为准）：
-
-```bash
---enable-dsa-cache-layer-split \
---enable-prefill-cp \
---attn-cp-size 4 \
---cp-strategy interleave
-```
-
-注意：容量减少比例来自 PR 中的特定模型、上下文长度和 CP 配置，不应直接当作任意模型/任意 CP Size 的通用比例。
-
-## 3.3 代价与性能权衡
-
-Layer Split 不是免费容量：
-- 非本地 Layer Cache 的访问需要跨 Rank 读取或广播。
-- Prefetch 调度必须和 Prefill Layer 执行顺序配合。
-- Layer 所有权和 Cache Page 生命周期需要跨 Rank 保持一致。
-- 如果通信无法和计算重叠，可能用通信开销换取显存容量。
-- 不同模型的 KV/Indexer Cache 结构不同，适配成本不同。
-
-所以要同时看：
-- 每 Rank HBM 节省量。
-- 跨 Rank KV 传输字节数。
-- Prefetch 命中率和提前量。
-- Prefill 计算/通信重叠率。
-- TTFT、Prefill TPS 和最大可承载上下文。
-
-## 3.4 后续演进
-
-- [#48389 Ascend 上支持 GLM DSA Cache Layer Split](https://github.com/sgl-project/sglang/pull/48389)
-- [#49859 DSA Cache Layer Split + NIXL Transfer Backend](https://github.com/sgl-project/sglang/pull/49859)
-- [#53365 Layer Split Transfer Backend 切换 Mooncake](https://github.com/sgl-project/sglang/pull/53365)
-- [#53724 DeepSeek-V4 Cache Layer Split 适配](https://github.com/sgl-project/sglang/pull/53724)
-
-**核心判断：** Layer Split 与 HiSparse 的优化维度完全不同。HiSparse 根据 Token 访问稀疏性管理热/冷 KV；Layer Split 根据 Layer 所有权避免 CP ranks 重复保存完整 Cache。二者在某些模型上可能互补，但需要验证跨 Rank 传输是否成为瓶颈。
-
----
-
-# 第 4 章：近半年其他值得关注的 KV Cache 工程趋势
-
-## 4.1 Unified Radix Cache：从 KV Prefix 扩展到 Hybrid State Prefix
-
-混合 Attention 模型可能同时包含：
-- Full Attention KV。
-- Sliding Window Attention KV。
-- Mamba / Linear Attention Recurrent State。
-- DSA Indexer State。
-
-传统只按 Full Attention KV 组织的 Prefix Cache 很难保证完整恢复。Unified Radix Cache 的方向是统一前缀匹配和缓存状态边界，让命中后恢复对应模型状态，而不只是恢复一组 KV Tensor。
-
-参考：
-- [SGLang Unified Radix Cache Blog](https://www.sglang.io/blog/unified-radix-cache)
-- [SGLang Releases](https://github.com/sgl-project/sglang/releases)
-
-## 4.2 NVFP4 / MXFP4 KV Cache 与稀疏 Attention 协同
-
-低比特 KV 逐渐从独立的量化能力，变成和稀疏 Attention / Host Cache 一起设计的存储格式。
-
-近期可追踪：
-- [SGLang #58626 GLM-5.3 MXFP4 KV Pool + HiCache](https://github.com/sgl-project/sglang/pull/58626)（核对时 Open）
-- [SGLang #58602 DeepSeek-V4 MXFP4 KV + HiCache](https://github.com/sgl-project/sglang/pull/58602)（核对时 Open）
-- [vLLM #74707 HiSparse + NVFP4 QSA KV Cache](https://github.com/vllm-project/vllm/pull/74707)（已合入）
-
-需要区分：
-- Active KV Quantization：GPU 活跃 KV 直接使用低精度格式。
-- Cold-page Quantization：KV 卸载到 Host/SSD 时才压缩，恢复时再解码。
-- Sparse KV Working Set：只将当前需要访问的 Token 搬回 GPU。
-
-三者可以组合，但数据格式、Kernel 和恢复路径必须兼容。
-
-## 4.3 vLLM Offloading：从 CPU Cache 到更完整的 Tiered KV Pool
-
-vLLM 近半年持续扩展 Offloading：
-- Hybrid Attention / Recurrent State 的缓存边界。
-- CPU LRU 与二级存储层。
-- Mooncake Store、NIXL 等 Connector。
-- 跨 DP/TP 的共享 Host Pool。
-- 预取、校验和、异步 Restore。
-- 通过独立 Mooncake Store 节点扩展 CPU/磁盘容量。
-
-参考：
-- [vLLM KV Offloading Usage](https://docs.vllm.ai/en/latest/features/kv_offloading_usage/)
-- [vLLM AgentX 2026-09：Hierarchical KV Cache Offloading](https://github.com/vllm-project/vllm-project.github.io/blob/main/_posts/2026-09-08-vllm-agentx.md)
-
-## 4.4 P/D KV Transfer 的系统化
-
-近期优化重点从“能不能传 KV”转向：
-- KV Layout 是否能直接作为大块传输对象。
-- Prefill/Decode 是否能增量交付 KV。
-- 多 Connector 的并行读写与元数据管理。
-- P/D 的 KV 是否需要校验、压缩或分层存储。
-- Decode 能否在 KV 到达过程中开始准备下一阶段工作。
-
-这里的性能关键是端到端时间，而非只看 RDMA 带宽：
-
-```text
-T_total =
-  T_pack + T_compress + T_network
-  + T_unpack + T_sync + T_queue
-```
-
-若采用压缩，还要与重新计算 KV 的 Prefill 成本比较。
-
----
-
-# 第 5 章：GitHub PR 活跃度——近期哪些方向最热？
-
-本节使用 GitHub Search API 对 SGLang 与 vLLM 仓库做关键词检索，观察 2026-06-16 至 2026-12-16 的 PR 活跃度。
-
-## 5.1 统计口径
-
-- 仓库：`sgl-project/sglang`、`vllm-project/vllm`。
-- 时间：近半年（2026-06-16 至 2026-12-16）。
-- 查询：PR 标题包含对应技术关键词；统计已合入 PR 时使用 `is:merged` 和合并时间过滤。
-- 数字是 GitHub Search 返回的关键词匹配结果数，不是独立功能数，也不是新增代码行数。
-- 同一技术会有 Feature、Perf、Fix、Test、Docs 多种 PR；一个功能可能拆成多个 PR。
-- 关键词搜索存在命名差异和误匹配，不能用单个数字直接给技术排绝对名次。
-
-## 5.2 关键词 PR 结果快照
-
-| 技术关键词 | 仓库 | 近半年匹配/合入 PR 搜索数 | 代表性近期工作 |
-|---|---|---:|---|
-| HiCache | SGLang | 397 个 merged 标题匹配 | L3 Prefetch、Staged Write-back、Buffer-only、Hybrid State |
-| HiSparse | SGLang | 52 个 merged 标题匹配 | Swap-in Kernel、Allocator、HiCache Data Plane、SSD Tier |
-| Layer Split | SGLang | 8 个 merged 标题匹配 | GLM-5.2、Ascend、NIXL/Mooncake、DSv4 适配 |
-| HiSparse | vLLM | 85 个 merged 标题匹配 | Host Hot Buffer、TP Shared Pool、NVFP4 QSA |
-| KV Offload | vLLM | 309 个 merged 标题匹配 | Hybrid State、P2P、FS Tier、Mooncake、Checksums |
-| TurboQuant | vLLM | 11 个 merged 标题匹配 | ROCm Kernel、边界层 Layout、CI/Eval |
-| TurboQuant | SGLang | 0 个 merged 标题匹配 | 曾有 PR 尝试，但相关 PR 未合入 |
-| KVCrush | vLLM | 1 个 Open PR | [#47967](https://github.com/vllm-project/vllm/pull/47967)，尚未合入 |
-
-> 注意：PR 搜索数只代表关键词活跃度。HiCache 和 KV Offload 的结果包含大量 Bugfix、测试和文档工作；这些工作反映工程维护热度，但不能全部算作新的算法创新。对“最火”的判断应结合合入情况、近期持续提交、跨模型适配和实际部署验证。
-
-## 5.3 从 PR 活跃度看出的优先级
-
-### 第一梯队：系统工程持续投入
-1. HiCache / Tiered KV。
-2. HiSparse / Sparse KV Working Set。
-3. vLLM KV Offloading / Mooncake / NIXL。
-4. Hybrid Model Prefix State。
-
-### 第二梯队：模型结构专项优化
-1. DSA Cache Layer Split。
-2. FP8/FP4/MXFP4 KV 与 Sparse Attention 融合。
-3. QSA / Sparse MLA 的 Host Hot Buffer。
-4. Recurrent State 与 KV 的联合缓存。
-
-### 第三梯队：算法研究与移植
-1. 行为保持型 Token Eviction。
-2. Learned Eviction Policy。
-3. KVCrush 等聚类/淘汰压缩。
-4. K/V 异构存储与按需 Value Fetch。
-
----
-
-# 第 6 章：尚未形成 SGLang / vLLM 主线成熟能力的研究方向
-
-本章专门讨论仍处于论文、独立原型、未合入 PR 或局部试验阶段的方法。这里的“未应用”特指：截至 2026-12-16，没有足够证据证明该具体方法已经成为 SGLang/vLLM 主线中可稳定配置、覆盖主流模型的成熟功能。个别方法可能已有未合入 PR 或第三方分支。
-
-## 6.1 HCAttention：K/V 非对称异构访问
-
-核心思想：
-- K 用于计算 Attention Score，V 用于加权聚合。
-- 将 K 和 V 分开管理：将更关键的 K 留在 GPU，把大规模 V 放在 Host。
-- 通过 GPU 计算筛选需要的 Value，再按需从 Host 取回。
-
-潜在收益：
-- 减少 GPU HBM 中常驻的 KV 数据量。
-- 对长上下文、KV 容量受限场景提供新的空间。
-
-核心风险：
-- Value Fetch 可能成为随机访存瓶颈。
-- Top-K 筛选与 Host→GPU 传输可能进入 Decode Critical Path。
-- 需要 Attention Kernel 与异步搬运协同设计。
-
-## 6.2 HqeKV：量化与 Token Eviction 联合优化
-
-核心思想：
-- 高重要性 Token 保留较高精度。
-- 中等重要性 Token 量化。
-- 低重要性 Token 淘汰。
-- 在固定 KV 预算下联合优化保留集合和精度分配。
-
-关键挑战：
-- 混合精度 KV 的 Page/Block 元数据。
-- Attention Kernel 对混合格式的支持。
-- 重要性估计与在线计算成本。
-- 长上下文任务质量和不同模型结构的泛化。
-
-GitHub 检索：截至核对日，SGLang/vLLM 未找到标题包含 HqeKV 的 PR。此结果只表示未发现以该方法名提交的主线 PR，不排除方法被其他名称实现。
-
-## 6.3 Behavior-Preserving KV Compression：以模型行为衡量 KV 价值
-
-传统 Eviction 常用 Attention Score 估计 Token 重要性，但 Attention 权重不一定等价于 Token 对最终输出的贡献。
-
-该方向尝试估计删除某些 KV 后，模型 Logits 或输出分布会发生多大变化，再用行为差异指导保留与淘汰。
-
-关键挑战：
-- 行为差异估计本身可能很贵。
-- Logits 变化与最终任务质量之间仍有差距。
-- 需要避免为估计重要性额外执行大量模型计算。
-
-## 6.4 KVP：学习型 KV Eviction Policy
-
-核心思想：
-- 从历史推理 Trace 学习 Token 的未来价值。
-- 使用轻量策略预测哪些 KV 应长期保留。
-- 根据 Head、Layer 或请求类型采用不同策略。
-
-关键挑战：
-- 离线训练与线上请求分布漂移。
-- 模型、任务和上下文长度的泛化。
-- 策略推理成本与 Cache Manager 调度复杂度。
-
-## 6.5 KVCrush：聚类辅助的 Token Eviction / Compression
-
-这是一个值得特别标注的例子：它不是完全没有工程代码。
-
-vLLM 存在 [PR #47967 Add KVCrush KV Cache compression](https://github.com/vllm-project/vllm/pull/47967)，但截至核对日仍为 Open，不能算作已合入主线的成熟能力。
-
-该 PR 的目标是结合 Attention Score 筛选和低开销聚类，在保留 Start / Recent / Budget Tokens 的基础上压缩活动 KV 集合。
-
-因此分类为：**有开源移植尝试，但未合入主线；不等同于只有论文。**
-
-## 6.6 KVServe：面向 P/D 服务目标的通信压缩控制
-
-核心思想：
-- 根据网络带宽、压缩开销、解压开销和 SLO 动态选择传输方案。
-- 把 KV 压缩从静态参数变成在线控制策略。
-- 重点优化 P/D 分离场景中的 KV Transfer。
-
-端到端成本：
-
-```text
-T_transfer =
-  T_compress + T_network
-  + T_decompress + T_sync + T_queue
-```
-
-需要和重新计算 Prefill 的时间比较，而不是只看压缩率。
-
-## 6.7 KVCC：KV 优化编译器与运行时
-
-核心思想：
-- 把 KV 压缩、淘汰、布局转换和缓存策略抽象成可组合的操作。
-- 由 Compiler/Runtime 生成或集成优化实现。
-- 降低每种 KV 优化都要修改 Cache Manager、Scheduler、Attention Backend 的成本。
-
-挑战：
-- KV 生命周期和跨层状态一致性。
-- 与 CUDA Graph、异步传输、Prefix Cache、P/D Connector 的交互。
-- DSL 的表达能力、生成 Kernel 性能和可调试性。
-
-## 6.8 TurboQuant：不是“未应用”，而是跨引擎进展不一致
-
-TurboQuant 不能简单放在“未应用技术”列表：
-- vLLM 已合入 TurboQuant Attention Backend，代表 PR [#38479](https://github.com/vllm-project/vllm/pull/38479)，并持续有 ROCm、Kernel、评测和边界层适配工作。
-- SGLang 曾有相关 PR（例如 [#22048](https://github.com/sgl-project/sglang/pull/22048)、[#23135](https://github.com/sgl-project/sglang/pull/23135)），但这些 PR 均未合入。
-- 因此应归类为：**vLLM 已有主线实现；SGLang 有移植尝试但未合入。**
-
-这也说明“某技术是否已应用”必须按框架分别核实，不能用论文或一个框架的实现替代另一个框架的状态。
-
----
-
-# 第 7 章：针对长上下文、DSA/MLA 与 P/D 分离的研究路线
-
-## 7.1 先做系统层优化，再做算法层压缩
-
-推荐顺序：
-
-1. Prefix Cache / Radix Cache 命中率与缓存路由。
-2. HiCache / Host Offload / L3 Store 的数据布局和恢复效率。
-3. P/D KV Transfer 的增量传输、异步流水线和网络利用率。
-4. HiSparse 的 GPU Working Set 与 Host KV Swap-in。
-5. DSA Layer Split 的跨 Rank 预取和容量收益。
-6. 再考虑 Token Eviction、混合量化、行为保持压缩。
-
-原因：系统层优化通常不改变模型 Attention 的数学语义，质量风险更可控；语义级 Eviction 可能减少 KV，但需要额外证明长上下文质量。
-
-## 7.2 DSA / MLA / Hybrid Attention 的适配注意事项
-
-不能把 MHA/GQA 论文方法直接套到 DSA/MLA：
-
-- MLA 可能缓存压缩 Latent，而不是显式独立的 K/V Head。
-- DSA 还包含 Indexer Cache、Top-K 选择和稀疏访问集合。
-- Hybrid Attention 可能包含 SWA 与 Recurrent State。
-- Prefix Cache 命中时必须恢复足够的模型状态，不是只恢复某一种 KV Tensor。
-- P/D Transfer 的格式必须与目标 Attention Backend 和 TP/CP 布局一致。
-
-## 7.3 建议统一的实验指标
-
-| 指标 | 需要回答的问题 |
-|---|---|
-| KV Bytes / Token | 每 Token 实际占多少字节 |
-| HBM KV Capacity | GPU 最多能保留多少 Token |
-| Host / L3 Hit Rate | 下层缓存命中率 |
-| Swap-in Bytes / Token Step | 每个 Decode Step 搬运多少 KV |
-| Restore Latency | 恢复 KV 花多少时间 |
-| Prefetch Accuracy | 预取的数据是否真正被访问 |
-| Compute-Transfer Overlap | 传输隐藏了多少延迟 |
-| Attention Kernel Time | Attention 是否因新布局变慢 |
-| TTFT / TPOT | 用户端延迟是否改善 |
-| Output TPS | 吞吐是否提升 |
-| Quality | Needle、LongBench、RULER 等长上下文任务质量 |
-
-**不要只报告 Cache Capacity 倍数。** 容量增加不等于可用吞吐增加；如果 Restore、Swap-in、跨 Rank 通信或 Attention Kernel 成为新瓶颈，最终 TPS 可能不升反降。
-
----
-
-# 第 8 章：结论与优先级
-
-| 优先级 | 技术 | 价值判断 | 最值得研究的问题 |
+| Layout | 组织倾向 | 优化目标 | 主要代价 |
 |---|---|---|---|
-| P0 | HiCache | 生产系统基础设施 | L2/L3 布局、Prefetch、Write-back、状态恢复 |
-| P0 | HiSparse | Sparse Attention 长上下文关键技术 | Host Hot Buffer、Swap-in、共享索引预取 |
-| P0 | DSA Cache Layer Split | Prefill CP 的容量优化 | 跨 Rank 预取与通信隐藏 |
-| P0 | P/D KV Transfer | 分离部署基础设施 | Layout、增量传输、RDMA、异步重叠 |
-| P1 | FP8/FP4/MXFP4 KV | HBM 容量与带宽优化 | 量化误差、Kernel 融合、模型适配 |
-| P1 | Unified Radix / Hybrid State | 混合模型缓存完整性 | 状态边界、跨层恢复和一致性 |
-| P1 | TurboQuant | 更低比特 KV 表示 | Backend 性能、模型质量、硬件覆盖 |
-| P2 | HqeKV / KVCrush | 量化与淘汰联合优化 | 质量—容量 Pareto 曲线 |
-| P2 | HCAttention | K/V 异构存储 | Host Value Fetch 的延迟隐藏 |
-| P2 | Behavior-Preserving / KVP | 语义级 KV 保留 | 重要性预测的线上成本 |
-| P2 | KVServe / KVCC | 通信控制与系统编译 | 跨组件集成和在线控制 |
+| layer-first | 按 Layer 聚合 | GPU 逐层计算与层级访问 | 跨层写入外部存储时可能需要 Gather/Relayout |
+| page-first | 按 Page 聚合多个 Layer | Page 粒度批量读写、减少小 IO | 恢复到逐层计算布局可能需要转换 |
+| page-first-direct / page-unified | 为 Page 级搬运与直接链路设计连续区域 | 降低 Host/L3 传输碎片化与 staging 成本 | 需要专用 Relayout Kernel，布局转换本身消耗带宽 |
 
-**最终判断：** 最近半年 KV Cache 的工程热点已经从单纯“把 KV 变小”转向“把 KV 放对位置、只搬需要的数据、在正确时间预取，并保证混合模型状态可恢复”。HiCache、HiSparse、DSA Layer Split 是这条路线中最值得深入理解的三类代表技术：分别解决多级缓存生命周期、稀疏访问工作集和 Layer 维度缓存所有权问题。
+SGLang 的 staged write-back 实现展示了具体布局：
+- MHA：`(page, head_group, layer, 2, page_size, head_in_group, dim)`，K/V 由 2 维区分。
+- MLA：`(page, layer, page_size, dim)`，每层保存压缩 KV，不存在 MHA 的独立 Head Group、K/V 和 Head 轴。
+- GPU Relayout Kernel 将每层 KV Gather 到连续 Staging Page，再执行整页 D2H；支持分块处理大于 staging buffer 的传输。
+
+实现与测试：[SGLang #39606](https://github.com/sgl-project/sglang/pull/39606)。该 PR 的范围是 Write-back Primitive 和正确性测试，不能据此推断所有 Host Pool Load-back 路径均已覆盖。
+
+### 1.3 Compute–Transfer Overlap：按 Layer 预取
+
+在计算 Layer N 时，提前将 Layer N+1 所需 KV 从 Host 搬到 GPU：
+
+```text
+GPU Compute:  [Layer N]       [Layer N+1]       [Layer N+2]
+H2D Transfer:       [Load N+1]      [Load N+2]
+```
+
+实现时需满足：
+- 预取目标在当前 Layer 计算前可确定。
+- KV Page 已分配，目标地址不会被并发请求复用。
+- Transfer Stream 与 Compute Stream 有明确 Event 依赖。
+- 传输任务取消、请求抢占、Cache Eviction 时能撤销或安全完成。
+- 预取窗口与请求队列、Prefill Token Budget 和可用 KV 容量协调。
+
+预取太早会增加无效读取、占用 Host/GPU Page，甚至让尚未进入 Prefill 的请求提前挤掉热缓存。SGLang 的 L3 Prefetch Window PR 将 L3 Lookup 与实际 Read 分开：请求入队时先查命中长度，等调度预算允许时才启动读取，并临时保护命中的 GPU Prefix Page。PR #58682 在 2026-12-16 仍为 Open，属于进行中的调度优化，不能当作已默认启用能力：[SGLang #58682](https://github.com/sgl-project/sglang/pull/58682)。
+
+### 1.4 Buffer-only Host Pool 与 L3
+
+常规 L2 Host Cache 长期保存 GPU KV 的副本；Buffer-only 模式更强调 Host 作为 GPU 与 L3 之间的传输缓冲区，避免 L3 已保存数据时仍在 Host 长期保留重复副本。
+
+适合 L3 容量和读写能力充足、Host DRAM 需要让给其他工作集的场景。代价是 Cache Miss 时可能增加 L3 Restore 延迟；是否优于常规 L2，取决于 L3 延迟、命中率、Host 容量和预取准确率。
+
+### 1.5 Hybrid State：缓存对象从 KV 扩展为模型状态
+
+混合模型的 Prefix 命中边界可能同时涉及：
+- FULL Attention：匹配前缀对应的 KV。
+- SWA：边界前连续窗口内的 KV。
+- Mamba / Linear Attention：边界处的 Recurrent State / Snapshot。
+- DSA：Indexer Cache、Index K 等辅助状态。
+- Speculative Decoding：Draft / Verify 所需的辅助状态。
+
+只恢复 Full Attention KV 并不一定能从命中位置正确继续执行。缓存键、状态边界、引用计数、淘汰和恢复必须覆盖该模型的全部状态类型。
+
+SGLang Unified Radix Cache 将 FULL、SWA、Mamba 等混合状态纳入统一前缀树。FULL 需要匹配前缀 KV，SWA 需要边界前的连续窗口，Mamba 需要边界处的状态快照：[Unified Radix Cache](https://www.sglang.io/blog/unified-radix-cache)。
+
+### 1.6 性能模型与观测指标
+
+缓存命中带来的收益取决于“省下的 Prefill”是否大于“查找与恢复成本”：
+
+`T_{hit}=T_{lookup}+T_{restore}+T_{sync}`
+
+`T_{recompute}=T_{prefill}(matched\_tokens)`
+
+只有在 `T_hit < T_recompute` 且恢复不阻塞关键调度路径时，命中才真正有利。
+
+建议按层记录：
+- L1/L2/L3 Hit Rate、Hit Length、Lookup Latency。
+- L3 Read/Write Bandwidth、Queue Depth、IO Size。
+- D2H/H2D Bytes、有效带宽、Relayout Latency。
+- Prefetch Accuracy、Prefetch Lead Time、Unused Prefetch Bytes。
+- Restore-to-Recompute Ratio、Compute/Transfer Overlap。
+- GPU/Host/L3 Page 占用、Pinned Memory、NUMA 位置。
+- TTFT、Prefill TPS、TPOT、总吞吐和尾延迟。
 
 ---
 
-## 参考资料与源码入口
+## 2. HiSparse：稀疏 Attention 的 Host KV 与 GPU 热工作集
 
-### SGLang 官方资料
-1. [HiCache System Design](https://docs.sglang.ai/advanced_features/hicache_design)
-2. [HiCache Blog — 2026-10-19](https://www.sglang.io/blog/hicache)
-3. [HiSparse Guide](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hisparse_guide.mdx)
-4. [Unified Radix Cache Blog](https://www.sglang.io/blog/unified-radix-cache)
-5. [GLM-5.2 Deployment Guide / Layer Split](https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/GLM/GLM-5.2.mdx)
+### 2.1 核心机制
 
-### vLLM 官方资料
-6. [KV Offloading Usage](https://docs.vllm.ai/en/latest/features/kv_offloading_usage/)
-7. [vLLM KV Offloading Connector Blog](https://vllm.ai/blog/2026-01-08-kv-offloading-connector)
-8. [vLLM AgentX — Hierarchical KV Cache Offloading](https://github.com/vllm-project/vllm-project.github.io/blob/main/_posts/2026-09-08-vllm-agentx.md)
+传统 Decode 通常将完整历史 KV 常驻 GPU。DSA/稀疏 MLA 等模型每轮只访问 Top-K 或其他稀疏选出的 Token 位置，因此可以把完整历史 KV 放在 Host，只在 GPU 保留有限的热工作集。
 
-### 代表性 GitHub PR
-9. [SGLang HiCache initial PR #2693](https://github.com/sgl-project/sglang/pull/2693)
-10. [SGLang HiCache L3 #7704](https://github.com/sgl-project/sglang/pull/7704)
-11. [SGLang HiSparse #20343](https://github.com/sgl-project/sglang/pull/20343)
-12. [SGLang DSA Layer Split #29421](https://github.com/sgl-project/sglang/pull/29421)
-13. [SGLang staged write-back #39606](https://github.com/sgl-project/sglang/pull/39606)
-14. [vLLM TurboQuant #38479](https://github.com/vllm-project/vllm/pull/38479)
-15. [vLLM HiSparse #51323](https://github.com/vllm-project/vllm/pull/51323)
-16. [vLLM KVCrush proposal #47967](https://github.com/vllm-project/vllm/pull/47967)
+```text
+                 DSA Indexer / Top-K
+                         |
+                  本轮需要的 Token
+                         |
+                +--------+--------+
+                |                 |
+             GPU Hit           Host Miss
+                |                 |
+             直接访问          Swap-in / Gather
+                |                 |
+                +--------+--------+
+                         |
+                  GPU Hot Buffer
+                         |
+                  Sparse Attention
 
-### 论文与研究
-17. [TurboQuant, arXiv:2504.19874](https://arxiv.org/abs/2504.19874)
-18. [HqeKV](https://aclanthology.org/2026.findings-acl.201/)
-19. [Behavior-Preserving KV Cache Compression](https://aclanthology.org/2026.emnlp-main.2010/)
-20. [HCAttention](https://www.sciencedirect.com/science/article/abs/pii/S0925231226016450)
-21. [Learning to Evict from KV Cache (KVP)](https://proceedings.mlr.press/v306/moschella26a.html)
-22. [KVServe](https://arxiv.org/abs/2605.13734)
-23. [KVCC](https://arxiv.org/abs/2612.16243)
+       Host Pool: 保存完整或大部分历史 Sparse KV
+```
+
+这不是近似淘汰：对于模型定义的稀疏 Attention，如果 Indexer 已确定本轮需要访问哪些 Token，Host 中对应 KV 可按需搬入 GPU，Attention 仍可使用完整的 Top-K 集合。它与 H2O/SnapKV 等语义级 Token Eviction 不同。
+
+SGLang 当前指南要求在 Decode Instance 启用 HiSparse，并使用 P/D Disaggregation；Prefill Instance 不启用。支持范围依模型结构和后端而异：[HiSparse Guide](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hisparse_guide.mdx)。
+
+### 2.2 Decode Step 数据路径
+
+1. Indexer 计算本轮稀疏索引或 Top-K Token 位置。
+2. 根据索引查询 GPU Device Buffer 的 Slot Mapping。
+3. GPU Hit 直接复用已驻留 Slot；Host Miss 生成 Swap-in 列表。
+4. Swap-in Kernel 将 Host KV Gather 到 GPU Buffer，并更新 Token→Slot 映射。
+5. Sparse Attention 使用映射后的 GPU Slot 执行计算。
+6. 新生成 Token 的 KV 写入 Host Pool；GPU Buffer 根据工作集策略保留或替换 Slot。
+
+对短序列（序列长度不超过 Device Buffer）可走全驻留快速路径；长序列则需要 Hit 检测、重排和 Miss 搬运。
+
+### 2.3 Host Pool、Device Buffer 与容量参数
+
+| 参数 | 含义 | 调优关注点 |
+|---|---|---|
+| `top_k` | Indexer/Attention 每轮选择的稀疏条目数 | 由模型选择机制决定，不等于 GPU Buffer 容量 |
+| `device_buffer_size` | 每请求 GPU Device Buffer 的 Token Slot 数 | 应覆盖 Top-K、工作集变化与预取空间 |
+| `host_to_device_ratio` | Host Pool 相对 Device Pool 的容量比例 | 影响可保留历史长度与 Host 内存消耗 |
+| `swap_in_block_size` | Swap-in Kernel 的线程块配置 | 影响 Gather 并行度、访存合并和 Kernel 开销 |
+
+实际 GPU 占用还包含索引、映射表、Page 对齐、并发请求和预留空间，不能仅用 `top_k × 每 Token KV Bytes` 估算。
+
+### 2.4 Shared-index Prefetch
+
+若一个 Anchor Layer 生成的 Top-K 索引会被后续多个 Skip Layer 复用，则这些层的工作集在 Anchor Layer 结束时已经可知：
+
+1. Anchor Layer 产生 Top-K 索引。
+2. 按各层当前 Slot Mapping 计算 Host Miss。
+3. 生成后续层的 Swap-in Plan。
+4. 在 Side Stream 提前搬运后续层 KV。
+5. 后续层执行时直接消费已到达的 GPU Buffer。
+
+该机制把 Host→GPU 搬运从后续 Layer 的关键路径前移。收益取决于 Index Share 范围、预取提前量、Host 带宽、GPU Buffer 命中率和 Stream 竞争。
+
+### 2.5 P/D Direct-to-Host
+
+HiSparse 的 P/D 路径可以让 Prefill 端将 KV 直接 RDMA 到 Decode 端 Host Pool，避免 Decode 端先接收至 GPU 再 D2H：
+
+```text
+Prefill GPU  --RDMA-->  Decode Host Pool
+                              |
+                         Swap-in Top-K
+                              |
+                         Decode GPU Buffer
+```
+
+这降低了 Decode GPU 在 KV 接收阶段的瞬时显存压力，也减少一次 GPU staging。但并非所有模型状态都走同一条路径：例如当前指南对 DeepSeek V4 描述为 C4 KV 进入 Decode Host Pool，而 c4_indexer 和 C128 KV 仍走设备间传输。
+
+### 2.6 模型差异与部署约束
+
+- MiniMax M3：Dense Layer 的 K/V 和 Index K 留在 GPU；Sparse Layer K/V 使用 Host Pool + GPU Working Set。
+- Kimi-K3.1：仅 DSA 层使用 HiSparse，KDA Recurrent State 仍留在 GPU 并按常规方式传输。
+- DeepSeek V4：使用其专属 DSA Backend 与状态路径，不能直接套用其他 DSA 模型的后端参数。
+- P/D 两端 TP/PP、Attention Backend、KV dtype 需匹配；部分模型要求关闭 Radix Cache、使用指定 Backend 或预留 Decode Token。
+
+### 2.7 主要瓶颈
+
+HiSparse 将瓶颈从 HBM 容量转移到 Host→GPU 的随机/稀疏搬运：
+- Swap-in Bytes / Decode Step。
+- Host Pool 命中与 GPU Buffer Hit Rate。
+- Gather Kernel 延迟、有效带宽与访存合并。
+- Indexer Top-K 延迟及索引复用范围。
+- Prefetch 命中率、提前量和无效搬运。
+- Host NUMA、Pinned Memory、PCIe/NVLink 拓扑。
+- P/D Direct-to-Host 带宽和接收队列。
+
+当每步 Swap-in 的 KV 传输时间超过原本 Attention 读取时间，容量扩展就可能换来更差的 TPOT。需要把 Top-K、Buffer Size、并发数与链路带宽放在同一模型中评估。
+
+工程实现可参考 [SGLang HiSparse #20343](https://github.com/sgl-project/sglang/pull/20343)、[vLLM HiSparse #53781](https://github.com/vllm-project/vllm/pull/53781) 及当前 [SGLang HiSparse Guide](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hisparse_guide.mdx)。
 
 ---
 
-## 版本与证据说明
+## 3. DSA Cache Layer Split：按 Layer 切分 KV 所有权
 
-- 本报告为 2026-12-16 的公开仓库与文档快照。
-- GitHub PR 统计按标题关键词搜索，PR 数不是独立功能数；同一功能会拆分为多个实现、测试、修复和文档 PR。
-- PR 为 Open 时只能称为“提交尝试/进行中”，不能称为主线已支持。
-- PR Closed 不代表合入，必须检查 `merged` 状态。
-- 官方文档支持不等于所有 GPU、Attention Backend、模型和并行拓扑都已验证。
-- 论文实验数据不等于生产推理服务性能承诺。
-- 对国产 GPU（包括昆仑芯 P800），必须单独核对设备内存管理、低比特格式、Attention Kernel、DMA/RDMA、Host Pool 和 Connector；NVIDIA CUDA 路径不能直接外推。
+### 3.1 与 Context Parallel 的区别
+
+常规 Prefill Context Parallel 主要沿 Token/Sequence 维度分配计算；DSA Cache Layer Split 则沿 KV Cache Layer 维度分配缓存所有权。
+
+| 机制 | 分片维度 | Rank 持有内容 |
+|---|---|---|
+| Prefill CP | Token / Sequence | 不同序列片段的计算数据 |
+| DSA Cache Layer Split | Cache Layer | 一段不重叠的 DSA KV / Indexer Cache Layer |
+| Pipeline Parallel | 模型层 | 对应层的权重与计算阶段 |
+
+### 3.2 Owned Layer 与 Remote Layer
+
+设 CP Size 为 C，DSA Cache Layer 数为 L。每个 Rank 仅分配自己负责的 Layer Range，非本地 Layer 不分配完整 KV Page：
+
+`owner(layer)=partition(layer, CP\_rank, CP\_size)`
+
+- Owned Layer：本 Rank 分配并写入该层 KV/Indexer Cache。
+- Remote Layer：本 Rank 不保留完整副本，需要读取时由 Owner Rank 提供。
+- Remote Scratch：接收其他 Rank 广播来的 Layer Buffer，作为短期访问缓冲区。
+
+SGLang 的实现将分片、广播和 Remote Scratch 的管理放在专门的 DSA Cache Pool 子类中，不改动通用 KVCache / MLA / DSA Pool 的核心结构。远端 Layer 读取时，Owner Rank 将对应 Buffer Broadcast 到其他 Rank 的小型 Remote Scratch Buffer。代码：[dsa_cache_layer_split.py](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/mem_cache/dsa_cache_layer_split.py)。
+
+### 3.3 计算与通信过程
+
+```text
+CP Rank 0: Own Layer [0 ... a]  ----CP Rank 1: Own Layer [a+1 ... b] ----+-- Owner Broadcast --> Remote Scratch
+CP Rank 2: Own Layer [b+1 ... c] ----+
+CP Rank 3: Own Layer [c+1 ... L]  ----/
+
+每个 Rank 仅长期分配 Owned Layer；
+访问 Remote Layer 时临时接收 Owner 的 Cache Buffer。
+```
+
+**Prefill 阶段**
+1. 根据 CP Rank 与 Layer Range 分配本地 KV/Indexer Cache。
+2. 当前 Rank 计算并写入 Owned Layer。
+3. 其他 Rank 需要该 Layer 数据时，通过专用 CP NCCL Communicator 从 Owner Broadcast。
+4. 接收数据写入 Remote Scratch，供对应 DSA/Indexer 计算读取。
+
+**P/D Transfer**
+- Prefill 端按 Layer Range 注册各 Rank 持有的 KV。
+- Bootstrap 元数据告知 Decode 端当前 Prefill 是否启用 Layer Split。
+- Decode 端从所有拥有对应 Layer 的 Prefill CP Rank 拉取数据，而非只从 Rank 0 获取。
+- 传输层需要理解分片范围，不能假设每个 P Rank 都持有完整 Layer 集合。
+
+### 3.4 容量收益与成本
+
+SGLang GLM-5.2 的合入 PR 报告：78 层、CP Size 4、8192 Token、FP8 配置下，单 Rank KV 占用由约 0.77 GB 降至 0.20 GB，下降约 74%。该结果是特定模型、长度和拓扑下的实测，不应直接推广为所有配置均按 CP Size 等比例节省。
+
+PR：[SGLang #29421](https://github.com/sgl-project/sglang/pull/29421)。
+
+理论上，Layer 所有权分片降低每 Rank 的常驻 Cache；但实际可用容量还取决于：
+- Layer Range 分配是否均匀，是否存在不能分片的状态。
+- Page 粒度、Indexer Cache、元数据和预留 Buffer。
+- Remote Scratch 的大小与生命周期。
+- Pool 的预分配策略和 Capacity 指标口径。
+- P/D 传输缓冲区、CP 通信和运行时额外分配。
+
+因此 Capacity 倍数不能简单按 CP Size 推算，必须拆分 Owned KV、Indexer Cache、Remote Scratch、预留 Page 和可用池容量分别核算。
+
+**性能代价**
+- Remote Layer Broadcast 增加 CP 通信量。
+- Layer 访问顺序与通信时序可能影响 Prefill 关键路径。
+- 多 Rank P/D Transfer 增加连接、元数据和调度复杂度。
+- 若通信不能与计算重叠，容量收益可能以 Prefill TPS/TTFT 回退为代价。
+
+核心评估指标：每 Rank HBM 节省量、Remote Layer Broadcast Bytes、通信延迟、计算/通信重叠率、P/D KV Transfer 时间、TTFT、Prefill TPS 和最大可承载上下文。
+
+### 3.5 适用边界
+
+当前实现面向 DSA MLA 模型的 Prefill CP，并受 CP Strategy、P/D Worker 角色和模型适配条件约束。它不是通用 KV Cache 分片开关，也不等价于 PP。开启前需要核对当前 SGLang 版本的参数校验与模型支持。
+
+---
+
+## 4. 交叉技术：压缩、稀疏化、缓存分层如何组合
+
+| 技术 | 优化维度 | 减少的数据/资源 | 新增成本 |
+|---|---|---|---|
+| FP8/FP4 KV | 表示精度 | 每 Token KV Bytes、HBM 读流量 | Scale、量化误差、Kernel 适配 |
+| HiCache | 缓存层级与生命周期 | GPU 常驻 Prefix KV | Lookup、Restore、Backup、IO |
+| HiSparse | Token 访问集合 | GPU 常驻 Sparse KV | Top-K、Swap-in、随机搬运 |
+| Layer Split | Layer 所有权 | 每 CP Rank 重复分配的 Cache Layer | Remote Broadcast、Scratch |
+| P/D Transfer | 计算部署边界 | P/D 资源耦合 | 网络传输、Layout 转换、同步 |
+| Unified Radix | 状态组织 | 混合模型状态遗漏/重复缓存 | 状态元数据、边界管理 |
+
+组合时必须先明确数据对象和生命周期：
+- FP8/FP4 可减少 HiCache 各层保存的数据量，但 Host/L3 Restore、Scale 元数据和 Attention Backend 必须支持该格式。
+- HiSparse 管理稀疏 Attention 的 Token 工作集；HiCache 管理跨请求 Prefix 的复用生命周期，语义不同，不是同一层缓存的替代方案。
+- Layer Split 管理 CP Rank 的 Layer 所有权；HiSparse 管理 Decode 的 Token 热工作集，理论上可互补，但需验证 P/D 传输与 Host Pool 的分片语义。
+- Unified Radix 管理完整 Hybrid State Prefix；缓存对象不再局限于 KV Tensor。
+
+---
+
+## 5. 尚处于研究或局部工程尝试的技术
+
+本章区分论文算法、独立原型和未合入 PR。技术是否可用应按具体框架版本、模型、硬件与 Backend 判断，不以论文发表或单个 PR 存在作为生产成熟度依据。
+
+### 5.1 HCAttention：K/V 非对称异构存储
+
+K 用于 QK Score 计算，V 用于加权聚合。该方向尝试将 K 与 V 分开管理：更关键或用于筛选的 K 留在 GPU，大规模 V 放在 Host，完成候选筛选后再按需 Fetch Value。
+
+关键问题：
+- Value Fetch 是否形成随机访存瓶颈。
+- Top-K 与 Host→GPU 传输能否从 Attention Critical Path 前移。
+- 不同 Head/Layer 的 K/V 访问模式是否稳定。
+- Kernel 如何融合索引、Gather 与 Attention。
+
+### 5.2 HqeKV：量化与 Token Eviction 联合优化
+
+在固定 KV 预算下，根据 Token 重要性分配不同精度：
+- 高重要性 Token 保留较高精度。
+- 中等重要性 Token 低比特量化。
+- 低重要性 Token 淘汰。
+
+难点在于重要性估计开销、混合精度 Page 元数据、非规则 Kernel，以及模型/任务变化时质量稳定性。核心实验应给出同等显存预算下的质量—容量 Pareto 曲线。
+
+论文：[HqeKV](https://aclanthology.org/2026.findings-acl.201/)。
+
+### 5.3 Behavior-Preserving KV Compression：以输出行为评估 KV 价值
+
+Attention Score 不一定等于 Token 对最终输出的因果贡献。该方向通过估计移除 KV 前后 Logits/输出分布变化，指导 Token 保留与淘汰。
+
+关键难点：
+- 行为差异估计本身可能需要额外前向计算。
+- Logits 距离与下游任务质量并不完全等价。
+- 需要将估计成本纳入在线收益模型，而不只比较压缩率。
+
+论文：[Behavior-Preserving KV Cache Compression](https://aclanthology.org/2026.emnlp-main.2010/)。
+
+### 5.4 KVP：学习型 KV Eviction Policy
+
+利用历史 Trace 学习 Token 的未来访问价值或任务贡献，预测哪些 KV 应长期保留。可在 Head、Layer、请求类型或任务维度学习不同策略。
+
+关键问题是离线训练与线上分布漂移、模型迁移泛化、策略推理成本，以及 Cache Manager 与异步预取的耦合。
+
+论文：[Learning to Evict from KV Cache (KVP)](https://proceedings.mlr.press/v306/moschella26a.html)。
+
+### 5.5 KVCrush：聚类辅助的 Token Eviction / Compression
+
+在 Attention Score 筛选基础上，用低开销聚类保留代表性 Token，并保留 Start、Recent 和 Budget Token。有效 KV 长度从完整序列长度缩减为：
+
+`S_{effective}=S_{start}+S_{budget}+S_{recent}`
+
+vLLM 有对应实现 PR #47967，但截至 2026-12-16 仍为 Open；该 PR 还要求 Eager Mode，且压缩重排与 Prefix Cache 的 Block 共享存在冲突，需要关闭 Prefix Caching。它属于工程尝试，不应描述为 vLLM 主线默认能力：[vLLM #47967](https://github.com/vllm-project/vllm/pull/47967)。
+
+### 5.6 KVServe：面向 SLO 的 KV Transfer 压缩控制
+
+根据网络带宽、压缩/解压开销、排队延迟和 Prefill 重算成本，动态选择 KV 传输压缩策略。
+
+`T_{compressed}=T_{compress}+T_{network}+T_{decompress}+T_{queue}`
+
+应与不压缩传输和重新 Prefill 比较。压缩率高并不保证端到端延迟更低。
+
+论文：[KVServe](https://arxiv.org/abs/2605.13734)。
+
+### 5.7 KVCC：KV 优化编译器与运行时
+
+尝试将量化、淘汰、布局转换和缓存策略抽象成可组合操作，由 Compiler/Runtime 生成或调度实现。难点在于 KV 生命周期、跨层状态一致性、CUDA Graph、异步传输、Prefix Cache 与 P/D Connector 的组合，以及生成 Kernel 的性能和可调试性。
+
+论文：[KVCC](https://arxiv.org/abs/2612.16243)。
+
+### 5.8 TurboQuant：低比特 KV 表示与 Kernel 协同
+
+TurboQuant 属于量化算法与 Attention Kernel 联合设计方向，不能仅按“压缩比”评价；需要关注量化/反量化是否在 Attention Kernel 内融合、边界层处理、模型质量和硬件覆盖。vLLM 有主线实现与后续 Kernel 适配，SGLang 的相关尝试不能据此视为已合入。代表资料：[TurboQuant](https://arxiv.org/abs/2504.19874)、[vLLM #38479](https://github.com/vllm-project/vllm/pull/38479)。
+
+---
+
+## 6. 实验设计：从容量收益到端到端收益
+
+### 6.1 统一基线
+
+每项 KV 优化至少使用同一模型、权重精度、Attention Backend、并行拓扑、输入/输出长度分布和并发设置，对比：
+- Baseline：关闭目标 KV 优化。
+- Feature：仅开启目标优化。
+- Ablation：分别关闭量化、预取、重排、异步传输等子模块。
+- Stress：长上下文、高并发、Cache Miss、抢占、请求取消与 P/D 负载不均。
+
+### 6.2 必须分开的指标
+
+| 维度 | 指标 |
+|---|---|
+| 容量 | KV Bytes/Token、HBM KV Pool、Host Pool、L3 容量、最大并发 |
+| 缓存 | Prefix Hit Rate、Hit Tokens、L1/L2/L3 命中、Eviction |
+| 传输 | D2H/H2D/RDMA Bytes、有效带宽、IO Size、Queue Depth |
+| 稀疏访问 | Top-K 延迟、Swap-in Bytes/Step、Device Buffer Hit Rate |
+| 并行 | Remote Layer Bytes、Broadcast Latency、Rank 间负载不均 |
+| 流水线 | Prefetch Accuracy、Overlap Ratio、Unused Prefetch Bytes |
+| 服务 | TTFT、TPOT/ITL、Output TPS、总吞吐、P50/P99 |
+| 质量 | Needle、RULER、LongBench 及目标业务任务准确率 |
+
+### 6.3 收益判断
+
+容量提升不能替代吞吐验证。应同时报告：
+- 固定并发下的 TTFT、TPOT、吞吐变化。
+- 固定 SLO 下最大可承载并发与上下文长度。
+- Cache Hit 与 Miss 两类请求的性能。
+- 预取无效率、恢复时间和额外通信成本。
+- 长上下文质量是否变化。
+
+### 6.4 技术选择的核心问题
+
+- Prefix 重复率高：优先优化 Radix 命中、HiCache Restore 与缓存路由。
+- 单请求历史 KV 太大、Decode 访问稀疏：评估 HiSparse。
+- Prefill CP 下 DSA Cache 在 Rank 间重复占用：评估 Layer Split。
+- Decode 明显受 KV 带宽限制：评估 FP8/FP4 与 Attention Kernel 融合。
+- P/D 传输占比高：优化 KV Layout、增量传输、Connector 和传输重叠。
+- Hybrid Attention 状态无法完整命中：先解决 Unified State Cache 的正确性与生命周期。
+
+---
+
+## 参考资料与源码
+
+### SGLang
+- [HiCache System Design](https://docs.sglang.ai/advanced_features/hicache_design)
+- [HiSparse Guide](https://github.com/sgl-project/sglang/blob/main/docs/docs/advanced_features/hisparse_guide.mdx)
+- [Unified Radix Cache](https://www.sglang.io/blog/unified-radix-cache)
+- [DSA Cache Layer Split 实现](https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/mem_cache/dsa_cache_layer_split.py)
+- [HiSparse 初始实现 #20343](https://github.com/sgl-project/sglang/pull/20343)
+- [DSA Layer Split #29421](https://github.com/sgl-project/sglang/pull/29421)
+- [HiCache staged write-back #39606](https://github.com/sgl-project/sglang/pull/39606)
+- [L3 Prefetch Window #58682](https://github.com/sgl-project/sglang/pull/58682)
+
+### vLLM
+- [KV Offloading Usage](https://docs.vllm.ai/en/latest/features/kv_offloading_usage/)
+- [KV Offloading Connector Architecture](https://vllm.ai/blog/2026-01-08-kv-offloading-connector)
+- [Distributed KV Cache Transfer](https://github.com/vllm-project/vllm/blob/main/vllm/distributed/kv_transfer/README.md)
+- [HiSparse host-resident hot buffering #53781](https://github.com/vllm-project/vllm/pull/53781)
+- [KVCrush proposal #47967](https://github.com/vllm-project/vllm/pull/47967)
+- [TurboQuant #38479](https://github.com/vllm-project/vllm/pull/38479)
+
+### 论文
+- [TurboQuant](https://arxiv.org/abs/2504.19874)
+- [HqeKV](https://aclanthology.org/2026.findings-acl.201/)
+- [Behavior-Preserving KV Cache Compression](https://aclanthology.org/2026.emnlp-main.2010/)
+- [HCAttention](https://www.sciencedirect.com/science/article/abs/pii/S0925231226016450)
+- [KVP](https://proceedings.mlr.press/v306/moschella26a.html)
+- [KVServe](https://arxiv.org/abs/2605.13734)
+- [KVCC](https://arxiv.org/abs/2612.16243)
