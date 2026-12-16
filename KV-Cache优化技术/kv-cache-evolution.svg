@@ -9,9 +9,9 @@
 <rect width="1440" height="760" rx="22" fill="url(#bg)"/><rect width="1440" height="760" rx="22" fill="url(#grid)"/>
 <circle cx="1120" cy="100" r="180" fill="#3b8194" opacity=".12" filter="url(#soft)"/>
 <g font-family="Inter,Arial,'PingFang SC',sans-serif" fill="#e8edf1">
- <text x="72" y="62" font-size="14" letter-spacing="3" fill="#8da6b8">INFERENCE SYSTEMS / TECHNOLOGY MAP</text>
- <text x="72" y="112" font-size="34" font-weight="600">KV Cache Evolution</text>
- <text x="72" y="145" font-size="16" fill="#a9bac8">从静态缓存管理，走向分层、稀疏与模型状态协同</text>
+ <text x="72" y="62" font-size="14" letter-spacing="3" fill="#8da6b8">KV CACHE / DEVELOPMENT ROADMAP</text>
+ <text x="72" y="112" font-size="30" font-weight="600">KV Cache 发展路线</text>
+ 
  <g font-size="13" fill="#93a7b7">
   <text x="310" y="202">2023</text><text x="490" y="202">2024</text><text x="690" y="202">2025</text><text x="1040" y="202">2026</text>
  </g>
