@@ -91,7 +91,7 @@ if(!window.marked || !window.DOMPurify){
   root.textContent='在线排版组件暂时无法加载。你仍可通过页面顶部的 Markdown 原文链接阅读完整报告。';
 }else{
   window.marked.setOptions({gfm:true,breaks:false});
-  const bodySource=SOURCE.replace(/^## KV Cache 发展路线\\s*\\n\\n!\\[KV Cache 发展路线\\]\\(\\.\\/kv-cache-evolution\\.svg\\)\\s*\\n/m, "");
+  const bodySource=SOURCE.replace(/^## KV Cache 发展路线\s*\n\n!\[KV Cache 发展路线\]\(\.\/kv-cache-evolution\.svg\)\s*\n/m, "");
   root.innerHTML=window.DOMPurify.sanitize(window.marked.parse(bodySource),{USE_PROFILES:{html:true}});
   root.querySelectorAll('a').forEach(a=>{if(/^https?:/i.test(a.href)){a.target='_blank';a.rel='noopener noreferrer';}});
   root.querySelectorAll('h1,h2,h3').forEach((h,i)=>{if(!h.id)h.id='section-'+i;});
