@@ -227,7 +227,11 @@ function banner(msg){const b=$('#banner');b.hidden=false;b.textContent=msg;}
 
 function card(row){
   const d=row.data||{};
-  const href=safeHref(d.href);
+  const identity=[d.title,d.tag,d.href].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const isKvCache=identity.includes('kvcache') || String(d.tag||'').toLowerCase()==='kv cache';
+  const href=isKvCache
+    ? 'https://yangxiaomanc2.github.io/yxm-inference-kb/KV-Cache%E4%BC%98%E5%8C%96%E6%8A%80%E6%9C%AF/'
+    : safeHref(d.href);
   const el=document.createElement(href?'a':'div');
   el.className='card';
   if(href){el.href=href;}
@@ -267,7 +271,7 @@ function render(rows){
       subtitle:'时间线 · HiCache / HiSparse / Layer Split · GitHub PR 活跃度',
       tag:'KV Cache',
       body:'从 KV Cache 技术演进时间线开始，重点介绍最近半年工程热点。\n- 第 0 章回顾 Block KV、Prefix Cache、FP8/FP4、Offloading、P/D\n- 深入 HiCache、HiSparse、DSA Cache Layer Split、Unified Radix\n- 基于 SGLang/vLLM GitHub PR 观察近期工程活跃度\n- 最后一章梳理尚未形成主线成熟能力的研究技术',
-      href:'KV-Cache优化技术/index.html',
+      href:'https://yangxiaomanc2.github.io/yxm-inference-kb/KV-Cache%E4%BC%98%E5%8C%96%E6%8A%80%E6%9C%AF/',
       note:'按 2026-12-16 官方文档、GitHub PR 与论文资料核对；PR 数为关键词搜索快照，不等于独立功能数。'
     }}];
   }
