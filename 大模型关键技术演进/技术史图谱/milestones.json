@@ -134,34 +134,6 @@
       ]
     },
     {
-      "id": "mha-baseline",
-      "plot": 2017.5,
-      "date": "2017-06",
-      "year": 2017,
-      "lane": "architecture",
-      "name": "Multi-Head Attention Baseline",
-      "short": "MHA baseline",
-      "kind": "concept",
-      "problem": "理解后续 KV Head 共享机制，需要先把标准多头注意力的 Query、Key、Value 分组关系说清楚。",
-      "design": "每个 Attention Head 都有独立投影后的 Q/K/V 表示，多头并行计算后进行拼接与输出投影。",
-      "impact": "为 MQA、GQA 和 MLA 的结构对比提供统一参照。",
-      "limits": "MHA 不是单一最优设计；Decode 的 KV 读取成本随 KV Head 数量增加。",
-      "next": [
-        "mqa",
-        "gqa",
-        "deepseek-v2"
-      ],
-      "firstPublic": "2017-06",
-      "formal": "NeurIPS 2017 原始 Transformer 论文",
-      "paper": "https://arxiv.org/abs/1706.03762",
-      "figure": "transformer-fig1",
-      "tags": [
-        "attention",
-        "mha",
-        "kv-head"
-      ]
-    },
-    {
       "id": "gpt1",
       "plot": 2018.45,
       "date": "2018-06",
@@ -487,7 +459,7 @@
     {
       "id": "clip",
       "plot": 2021.03,
-      "date": "2021-01",
+      "date": "2021-02-26",
       "year": 2021,
       "lane": "multimodal",
       "name": "CLIP / Image-Text Contrastive Pretraining",
@@ -501,7 +473,7 @@
         "vit",
         "llava"
       ],
-      "firstPublic": "2021-01",
+      "firstPublic": "2021-02-26",
       "formal": "ICML 2021",
       "paper": "https://arxiv.org/abs/2103.00020",
       "tags": [
@@ -673,6 +645,35 @@
         "agent",
         "tool-use",
         "reasoning"
+      ]
+    },
+    {
+      "id": "speculative-decoding",
+      "plot": 2022.91,
+      "date": "2022-11-30",
+      "year": 2022,
+      "lane": "serving",
+      "name": "Speculative Decoding",
+      "short": "Spec Decoding",
+      "kind": "paper",
+      "problem": "自回归大模型 Decode 每次只能串行确认一个 Token，单步延迟与显存读取使长输出吞吐受限。",
+      "design": "让轻量 Draft Model 提前提出多个候选 Token，再由 Target Model 并行验证；通过特定接受/拒绝采样机制，可以保持目标模型原有输出分布。",
+      "impact": "在不改变目标模型参数的前提下，把部分串行 Decode 变成并行验证；后来衍生出 Medusa、EAGLE、MTP 等不同草稿构造路线。",
+      "limits": "加速取决于草稿接受率、Draft/Target 成本比、Batch 与 Kernel；候选验证仍要读取目标模型权重和 KV，不能保证每种负载都有收益。",
+      "next": [
+        "pagedattention",
+        "flashattention2",
+        "deepseek-v3",
+        "deepseek-r1"
+      ],
+      "firstPublic": "2022-11-30",
+      "formal": "ICML 2023",
+      "paper": "https://arxiv.org/abs/2211.17192",
+      "implementation": "https://proceedings.mlr.press/v202/leviathan23a.html",
+      "tags": [
+        "decoding",
+        "draft-verify",
+        "inference-acceleration"
       ]
     },
     {
@@ -1410,6 +1411,32 @@
       ]
     },
     {
+      "id": "graphrag-local",
+      "plot": 2025.25,
+      "date": "2024–2026",
+      "year": 2025,
+      "lane": "knowledge",
+      "name": "RAG 系统工程化：Hybrid / Graph / Agentic Retrieval",
+      "short": "RAG evolution",
+      "kind": "ecosystem",
+      "problem": "单一向量 Top-K 检索难以覆盖跨文档主题、实体关系、时间线与 Agent 多步任务中的信息需求。",
+      "design": "从向量召回扩展到 Hybrid Search、GraphRAG、Reranking、Query Rewrite、Agentic Retrieval 与上下文压缩等互补组件。",
+      "impact": "RAG 从一个 Retriever 模块演进成文档解析、索引、召回、推理、引用和更新的一套系统工程。",
+      "limits": "没有一种检索拓扑在所有语料和问题上都占优；索引更新、图抽取误差、召回延迟与上下文预算需要按 workload 测量。",
+      "next": [
+        "rag",
+        "graphrag"
+      ],
+      "firstPublic": "2024 起持续演进",
+      "formal": "持续工程演进；非单篇论文",
+      "paper": "https://www.microsoft.com/en-us/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/",
+      "tags": [
+        "rag",
+        "retrieval",
+        "knowledge-graph"
+      ]
+    },
+    {
       "id": "mooncake",
       "plot": 2025.37,
       "date": "2025",
@@ -1491,32 +1518,6 @@
         "harness",
         "runtime",
         "tooling"
-      ]
-    },
-    {
-      "id": "graphrag-local",
-      "plot": 2026.4,
-      "date": "2026-2026",
-      "year": 2026,
-      "lane": "knowledge",
-      "name": "GraphRAG 与 RAG 系统化",
-      "short": "GraphRAG evolution",
-      "kind": "ecosystem",
-      "problem": "单一向量 RAG 难以在全语料层面处理跨文档主题归纳、实体关系和复杂集合问答。",
-      "design": "从简单向量召回扩展到图索引、社区摘要、混合检索和结构化上下文构建。",
-      "impact": "RAG 从“拿几个相似 Chunk”逐步演化成检索、结构化知识、排序和上下文管理的系统工程。",
-      "limits": "图索引与摘要成本、索引新鲜度、实体消歧与召回质量仍需在真实语料上衡量。",
-      "next": [
-        "rag",
-        "graphrag"
-      ],
-      "firstPublic": "2024-02-13 起持续演进",
-      "formal": "持续工程方向，不是单一论文日期",
-      "paper": "https://www.microsoft.com/en-us/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/",
-      "tags": [
-        "rag",
-        "retrieval",
-        "knowledge-graph"
       ]
     },
     {
