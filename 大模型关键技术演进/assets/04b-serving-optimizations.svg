@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" role="img" aria-labelledby="t d">
+<title id="t">FlashAttention、PagedAttention 与 Prefix Cache 服务优化</title><desc id="d">三栏示意：FlashAttention通过分块计算减少显存搬运，PagedAttention通过块表映射逻辑块和物理页，Prefix Cache在不同请求间复用共同前缀。</desc>
+<defs><linearGradient id="bg"><stop stop-color="#faf9f5"/><stop offset="1" stop-color="#f0f1ed"/></linearGradient><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#91a3b4"/></marker></defs>
+<rect width="1200" height="660" rx="24" fill="url(#bg)"/>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#202a35}.k{font-size:14px;letter-spacing:3px;fill:#758394}.h{font-size:29px;font-weight:650}.l{font-size:19px;font-weight:650}.sm{font-size:14px;fill:#657384}.box{stroke-width:1.5}.line{stroke:#96a7b8;stroke-width:2.2;fill:none}</style>
+<text x="64" y="60" class="k">03 / MEMORY & SERVING OPTIMIZATIONS</text><text x="64" y="108" class="h">三种优化，分别解决数据搬运、缓存分配与重复计算</text><text x="64" y="142" class="sm">它们相互补充，但并不是同一种缓存机制</text>
+<rect x="50" y="185" width="350" height="390" rx="18" fill="#fff" stroke="#d8e0e8"/>
+<text x="75" y="226" class="l">FlashAttention</text><text x="75" y="252" class="sm">减少 HBM ↔ SRAM 搬运</text>
+<rect x="78" y="286" width="118" height="74" rx="10" fill="#eaf3fb" stroke="#80a8ce"/><text x="137" y="317" text-anchor="middle" class="l" style="font-size:16px">HBM</text><text x="137" y="341" text-anchor="middle" class="sm">Q / K / V</text>
+<path d="M196 322H244" class="line" marker-end="url(#a)"/>
+<rect x="252" y="286" width="120" height="74" rx="10" fill="#f1eef8" stroke="#a89acb"/><text x="312" y="317" text-anchor="middle" class="l" style="font-size:16px">SRAM</text><text x="312" y="341" text-anchor="middle" class="sm">Tile</text>
+<g transform="translate(82 393)"><rect width="48" height="40" fill="#dcebf8" stroke="#80a8ce"/><rect x="51" width="48" height="40" fill="#dcebf8" stroke="#80a8ce"/><rect x="102" width="48" height="40" fill="#dcebf8" stroke="#80a8ce"/><rect y="43" width="48" height="40" fill="#dcebf8" stroke="#80a8ce"/><rect x="51" y="43" width="48" height="40" fill="#f5e4da" stroke="#d49b7e"/><rect x="102" y="43" width="48" height="40" fill="#dcebf8" stroke="#80a8ce"/><text x="178" y="25" class="sm">分块</text><text x="178" y="53" class="sm">计算与</text><text x="178" y="81" class="sm">在线归一化</text></g>
+<text x="75" y="526" class="sm">不把完整注意力矩阵反复写回 HBM，</text><text x="75" y="550" class="sm">优化的是精确 Attention 的 IO 效率。</text>
+<rect x="425" y="185" width="350" height="390" rx="18" fill="#fff" stroke="#d8e0e8"/>
+<text x="450" y="226" class="l">PagedAttention</text><text x="450" y="252" class="sm">逻辑连续，物理块可分散</text>
+<text x="450" y="293" class="sm">逻辑 Token Blocks</text>
+<g transform="translate(450 307)"><rect width="82" height="45" rx="7" fill="#eaf3fb" stroke="#80a8ce"/><rect x="91" width="82" height="45" rx="7" fill="#eaf3fb" stroke="#80a8ce"/><rect x="182" width="82" height="45" rx="7" fill="#eaf3fb" stroke="#80a8ce"/><text x="41" y="28" text-anchor="middle" class="sm">Block 0</text><text x="132" y="28" text-anchor="middle" class="sm">Block 1</text><text x="223" y="28" text-anchor="middle" class="sm">Block 2</text></g>
+<path d="M491 352V392M582 352V392M673 352V392" class="line" marker-end="url(#a)"/>
+<text x="450" y="420" class="sm">Block Table</text><g transform="translate(450 432)"><rect width="264" height="36" rx="6" fill="#f5f4f0" stroke="#d8e0e8"/><text x="132" y="24" text-anchor="middle" class="sm">0 → Page 5　1 → Page 2　2 → Page 8</text></g>
+<text x="450" y="510" class="sm">按需申请和释放 KV Cache Block，</text><text x="450" y="534" class="sm">缓解碎片与连续显存分配限制。</text>
+<rect x="800" y="185" width="350" height="390" rx="18" fill="#fff" stroke="#d8e0e8"/>
+<text x="825" y="226" class="l">Prefix Cache</text><text x="825" y="252" class="sm">共同前缀只 Prefill 一次</text>
+<text x="825" y="293" class="sm">Request A</text><g transform="translate(825 305)"><rect width="80" height="43" rx="6" fill="#edf3eb" stroke="#9bb38f"/><rect x="85" width="80" height="43" rx="6" fill="#edf3eb" stroke="#9bb38f"/><rect x="170" width="115" height="43" rx="6" fill="#f8eee8" stroke="#d49b7e"/><text x="40" y="27" text-anchor="middle" class="sm">Shared</text><text x="125" y="27" text-anchor="middle" class="sm">Prefix</text><text x="227" y="27" text-anchor="middle" class="sm">Suffix A</text></g>
+<text x="825" y="391" class="sm">Request B</text><g transform="translate(825 403)"><rect width="80" height="43" rx="6" fill="#edf3eb" stroke="#9bb38f"/><rect x="85" width="80" height="43" rx="6" fill="#edf3eb" stroke="#9bb38f"/><rect x="170" width="115" height="43" rx="6" fill="#f1eef8" stroke="#a89acb"/><text x="40" y="27" text-anchor="middle" class="sm">Shared</text><text x="125" y="27" text-anchor="middle" class="sm">Prefix</text><text x="227" y="27" text-anchor="middle" class="sm">Suffix B</text></g>
+<text x="825" y="510" class="sm">缓存可共享前缀 KV，分叉后各自继续。</text><text x="825" y="534" class="sm">命中依赖 Token 前缀一致与缓存驻留。</text>
+<text x="600" y="620" text-anchor="middle" class="sm">图示为概念简化；具体块大小、索引和缓存共享策略由推理框架实现决定。</text>
+</svg>
