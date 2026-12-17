@@ -4,7 +4,7 @@
 
 ## 图谱目前覆盖什么
 
-数据截至 **2026-12-17**，目前收录 62 个精选技术节点，分为 9 条并行技术线：
+数据截至 **2026-12-17**，目前收录 69 个精选技术节点，分为 9 条并行技术线：
 
 - 基础架构：Attention、Transformer 与序列模型前史。
 - 模型架构：GPT/BERT、MHA/MQA/GQA、MoE、MLA、Mamba/SSM 等。
@@ -14,7 +14,7 @@
 - 检索与知识：DPR、RAG、RETRO、GraphRAG 与检索系统工程化。
 - 多模态：ViT、CLIP、LLaVA 与视频/音频相关路线。
 - Agent 与协议：ReAct、Toolformer、MCP、Agent Runtime/Harness。
-- 框架生态：代表性模型发布、SGLang 等推理框架的工程阶段变化。
+- 框架生态：ChatGPT、GPT-4、Llama 2 等代表性模型/产品发布，以及 SGLang 等推理框架的工程阶段变化。
 
 这是精选图谱，而不是完整论文目录。日期分别记录首次公开/预印本与正式发表/官方发布，避免把“论文提出”与“框架落地”混成一个时间。
 
