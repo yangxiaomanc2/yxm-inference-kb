@@ -68,7 +68,7 @@ function renderFigure(id){
  const url=/^https:\/\//.test(fig.url)?fig.url:"#";let viewer="";
  if(fig.kind==="pdf")viewer='<iframe class="figure-frame" loading="lazy" title="'+esc(fig.title)+'" src="'+esc(url)+'"></iframe>';
  else if(fig.kind==="image")viewer='<img class="figure-frame" loading="lazy" src="'+esc(url)+'" alt="'+esc(fig.title)+'">';
- else viewer='<div class="license">该原图位于官方博客 / 文档页面，保留在原页面上下文中查看，不在此处截取或重新托管。<br><a href="'+esc(url)+'" target="_blank" rel="noopener">打开官方原文及图示 ↗</a></div>';
+ else viewer="";
  return '<div class="figure-view"><div class="figure-head"><div><h4>'+esc(fig.title)+'</h4><p>'+esc(fig.paper)+' · '+esc(fig.figure||"")+'</p></div><a href="'+esc(url)+'" target="_blank" rel="noopener">打开原始来源 ↗</a></div>'+viewer+'<div class="license">'+esc(fig.license||"请在原始来源页核对许可。")+'<br>'+esc(fig.note||"")+'</div></div>';
 }
 function select(id){const e=byId(id);if(!e)return;selectedId=id;renderTimeline();renderList();renderDetail(e);}
