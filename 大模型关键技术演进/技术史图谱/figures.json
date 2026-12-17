@@ -1,0 +1,198 @@
+{
+  "updated": "2026-12-17",
+  "policy": "优先将原论文或官方技术博客嵌入到对应图页。除许可明确允许的情况外，不复制/重新托管原图；本仓库的原创 SVG 只作为补充示意。",
+  "figures": [
+    {
+      "id": "transformer-fig1",
+      "title": "Transformer 原始架构图",
+      "paper": "Attention Is All You Need",
+      "figure": "Figure 1",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=3",
+      "kind": "pdf",
+      "page": 3,
+      "license": "论文原文嵌入；版权及再利用权按 NeurIPS 论文条款",
+      "note": "原图是 Encoder–Decoder 总体架构，不要只把它理解为今天的 Decoder-only GPT 结构。"
+    },
+    {
+      "id": "gqa-fig2",
+      "title": "MHA / GQA / MQA 的 KV Head 对比",
+      "paper": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+      "figure": "Figure 2",
+      "url": "https://arxiv.org/pdf/2305.13245#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "CC BY 4.0（论文 HTML 明确标注）；本页面不复制文件，直接嵌入 arXiv 原文",
+      "note": "这是 GQA 原论文图，最适合观察 Query Head 与 KV Head 数量关系。"
+    },
+    {
+      "id": "deepseek-v2-fig3",
+      "title": "MHA / GQA / MQA / MLA 对比",
+      "paper": "DeepSeek-V2 Technical Report",
+      "figure": "Figure 3",
+      "url": "https://arxiv.org/pdf/2405.04434#page=7",
+      "kind": "pdf",
+      "page": 7,
+      "license": "直接嵌入 arXiv 原文；不在仓库复制图像",
+      "note": "同一张图把 MLA 的联合 latent KV 压缩与 MHA/GQA/MQA 放在一起，是理解 MLA 与 GQA 差异的重要原始图。"
+    },
+    {
+      "id": "switch-fig",
+      "title": "Switch Transformer 稀疏专家路由",
+      "paper": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+      "figure": "Figure 1 / 2",
+      "url": "https://jmlr.org/papers/volume23/21-0998/21-0998.pdf#page=4",
+      "kind": "pdf",
+      "page": 4,
+      "license": "JMLR Open Access 原文嵌入",
+      "note": "用原论文图理解 Router、Token Dispatch 和稀疏 FFN 的路由关系。"
+    },
+    {
+      "id": "rag-fig1",
+      "title": "RAG 原始架构与检索—生成路径",
+      "paper": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "figure": "Figure 1",
+      "url": "https://arxiv.org/pdf/2005.11401#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "直接嵌入 arXiv 原文；arXiv perpetual non-exclusive license，不重新托管",
+      "note": "重点看 Retriever、Document Index、Generator 与参数化/非参数化记忆如何组合。"
+    },
+    {
+      "id": "vit-fig1",
+      "title": "ViT：图像 Patch 序列化并送入 Transformer",
+      "paper": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+      "figure": "Figure 1",
+      "url": "https://arxiv.org/pdf/2010.11929#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "直接嵌入 arXiv 原文；不复制第三方图像",
+      "note": "原图展示 Image → Patches → Linear Projection → Transformer Encoder 的设计。"
+    },
+    {
+      "id": "instructgpt-fig2",
+      "title": "SFT → Reward Model → PPO 的 RLHF 三阶段",
+      "paper": "Training language models to follow instructions with human feedback",
+      "figure": "Figure 2",
+      "url": "https://cdn.openai.com/papers/Training_language_models_to_follow_instructions_with_human_feedback.pdf#page=3",
+      "kind": "pdf",
+      "page": 3,
+      "license": "OpenAI 原始论文 PDF 嵌入",
+      "note": "图中区分示范数据、偏好比较数据和 PPO 更新，不要把三者混为一次 SFT。"
+    },
+    {
+      "id": "flashattention-fig1",
+      "title": "FlashAttention 原始 IO-aware / Tiling 图",
+      "paper": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+      "figure": "Figure 1",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/file/67d57c32e20fd0a7a302cb81d36e40d5-Paper-Conference.pdf#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "NeurIPS 原始论文 PDF 嵌入",
+      "note": "原图包括 GPU Memory Hierarchy、K/V 和 Q 的 Tiling 路径，以及 PyTorch 与 Fused Kernel 时间比较。"
+    },
+    {
+      "id": "pagedattention-fig6",
+      "title": "PagedAttention 的逻辑 KV Block、Block Table 与物理页",
+      "paper": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "figure": "Figure 6",
+      "url": "https://arxiv.org/pdf/2309.06180#page=6",
+      "kind": "pdf",
+      "page": 6,
+      "license": "SOSP 论文原文 PDF 嵌入；不重新托管",
+      "note": "原图直接解释逻辑 KV Blocks 如何通过 Block Table 映射到非连续物理 KV Blocks。"
+    },
+    {
+      "id": "distserve-fig6",
+      "title": "DistServe Runtime System Architecture",
+      "paper": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving",
+      "figure": "Figure 6",
+      "url": "https://www.usenix.org/system/files/osdi24-zhong-yinmin.pdf#page=9",
+      "kind": "pdf",
+      "page": 9,
+      "license": "USENIX Open Access 原始论文 PDF 嵌入",
+      "note": "图示 Controller、Prefill Instance、KV Cache Transfer 与 Decode Instance 的运行时路径。"
+    },
+    {
+      "id": "mamba-fig1",
+      "title": "Mamba 的 Selective SSM 架构与选择机制",
+      "paper": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+      "figure": "Figure 1",
+      "url": "https://arxiv.org/pdf/2312.00752#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "arXiv 原文 PDF 嵌入",
+      "note": "用于理解输入依赖的选择参数和硬件感知 Scan；不要只概括成‘线性复杂度 Attention 替代品’。"
+    },
+    {
+      "id": "ringattention-fig2",
+      "title": "Ring Attention 的分块设备环形通信",
+      "paper": "Ring Attention with Blockwise Transformers for Near-Infinite Context",
+      "figure": "Figure 2",
+      "url": "https://arxiv.org/pdf/2310.01889#page=3",
+      "kind": "pdf",
+      "page": 3,
+      "license": "arXiv 原文 PDF 嵌入",
+      "note": "重点观察每个设备持有序列块，K/V 在设备间轮转，并与本地 Blockwise Attention 重叠。"
+    },
+    {
+      "id": "react-fig1",
+      "title": "ReAct：Reason-only、Act-only 与 Reason+Act",
+      "paper": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "figure": "Figure 1",
+      "url": "https://research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/",
+      "kind": "web",
+      "license": "Google Research 原文页面；引用原文图与上下文",
+      "note": "重点看 Thought、Action、Observation 的交替，而不是把 ReAct 简化成普通工具调用。"
+    },
+    {
+      "id": "graphrag-blog",
+      "title": "Microsoft GraphRAG 原始文章与图示",
+      "paper": "GraphRAG: Unlocking LLM discovery on narrative private data",
+      "figure": "Official Research Blog",
+      "url": "https://www.microsoft.com/en-us/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/",
+      "kind": "web",
+      "license": "Microsoft Research 原文页面；图示保留原文上下文",
+      "note": "从原文查看实体关系图、社区摘要和全局问答的设计背景。"
+    },
+    {
+      "id": "mcp-architecture",
+      "title": "MCP Host / Client / Server 架构",
+      "paper": "Model Context Protocol Architecture",
+      "figure": "Official Documentation",
+      "url": "https://modelcontextprotocol.io/docs/learn/architecture",
+      "kind": "web",
+      "license": "MCP 官方文档页面",
+      "note": "MCP 是连接应用与工具/资源的协议，不等于 Agent Loop 或 Memory 实现。"
+    },
+    {
+      "id": "kv-survey-paper",
+      "title": "系统感知 KV Cache 的三维分类框架",
+      "paper": "Towards Efficient Large Language Model Serving: A Survey on System-Aware KV Cache Optimization",
+      "figure": "ACL 2026 Survey",
+      "url": "https://aclanthology.org/2026.findings-acl.1916/",
+      "kind": "web",
+      "license": "ACL Anthology 论文页面",
+      "note": "按 Temporal / Spatial / Structural 三个维度组织近期 KV cache 工作。"
+    },
+    {
+      "id": "sglang-v1-blog",
+      "title": "SGLang 版本演进与 v1.0 发布",
+      "paper": "Announcing SGLang v1.0",
+      "figure": "Official LMSYS Blog",
+      "url": "https://www.lmsys.org/blog/2026-12-04-sglang-v1",
+      "kind": "web",
+      "license": "LMSYS / SGLang 官方博客",
+      "note": "关注从高速模型适配转向接口稳定、配置兼容与生态维护的阶段变化。"
+    },
+    {
+      "id": "deepseek-v41-blog",
+      "title": "DeepSeek-V4.1-Flash 官方架构与 KV Cache 说明",
+      "paper": "Introducing DeepSeek-V4.1-Flash",
+      "figure": "Official DeepSeek Blog",
+      "url": "https://deepseek.com/en/news/deepseek-v4-1-flash/",
+      "kind": "web",
+      "license": "DeepSeek 官方博客；原始图示保留来源",
+      "note": "查看官方对新架构、输入/输出激活规模、多模态与 KV Cache 的说明，并注意官方 benchmark 的测量条件。"
+    }
+  ]
+}
