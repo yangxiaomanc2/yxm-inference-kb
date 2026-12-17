@@ -619,6 +619,61 @@
       ]
     },
     {
+      "id": "orca",
+      "plot": 2022.55,
+      "date": "2022-07-11",
+      "year": 2022,
+      "lane": "serving",
+      "name": "Orca / Iteration-Level Scheduling",
+      "short": "Orca",
+      "kind": "paper",
+      "problem": "请求完成时间差异导致静态 Batch 的 GPU 资源浪费。",
+      "design": "以 iteration-level scheduling 为基础，把 Continuous Batching 的调度粒度放到每次模型迭代。",
+      "impact": "成为后续高吞吐 LLM Serving 调度系统的重要方向。",
+      "limits": "并发、Prefill 长度差异、KV Cache 管理与公平性仍需要联合优化。",
+      "next": [
+        "pagedattention",
+        "sarathi",
+        "distserve"
+      ],
+      "firstPublic": "2022-07-11（OSDI 2022 会议论文）",
+      "formal": "OSDI 2022",
+      "paper": "https://www.usenix.org/conference/osdi22/presentation/yu",
+      "tags": [
+        "serving",
+        "continuous-batching",
+        "scheduling"
+      ]
+    },
+    {
+      "id": "gptq",
+      "plot": 2022.83,
+      "date": "2022-10-31",
+      "year": 2022,
+      "lane": "serving",
+      "name": "GPTQ / One-shot Weight Quantization",
+      "short": "GPTQ",
+      "kind": "paper",
+      "problem": "数十亿到数千亿参数模型的权重存储和读取成本限制单卡部署及 Decode 吞吐。",
+      "design": "利用近似二阶信息进行一次性后训练权重量化，在层级重建误差约束下将权重量化到 3–4 bit。",
+      "impact": "推动大语言模型低比特权重 PTQ 成为可复用的部署路线，后来在 Llama 等开放权重模型上广泛使用。",
+      "limits": "权重 bit 数不等于端到端速度；实际收益依赖打包格式、反量化 Kernel、显存带宽、Batch 和精度误差。",
+      "next": [
+        "smoothquant",
+        "awq",
+        "kivi"
+      ],
+      "firstPublic": "2022-10-31",
+      "formal": "ICML 2023",
+      "paper": "https://arxiv.org/abs/2210.17323",
+      "implementation": "https://github.com/IST-DASLab/gptq",
+      "tags": [
+        "weight-quantization",
+        "ptq",
+        "low-bit"
+      ]
+    },
+    {
       "id": "react",
       "plot": 2022.85,
       "date": "2022-10",
@@ -645,6 +700,34 @@
         "agent",
         "tool-use",
         "reasoning"
+      ]
+    },
+    {
+      "id": "smoothquant",
+      "plot": 2022.88,
+      "date": "2022-11-18",
+      "year": 2022,
+      "lane": "serving",
+      "name": "SmoothQuant / W8A8 Post-Training Quantization",
+      "short": "SmoothQuant",
+      "kind": "paper",
+      "problem": "LLM 激活值中的离群值使 INT8 Activation Quantization 难以直接实现，而权重通常更容易量化。",
+      "design": "通过数学等价变换把部分量化难度从 Activation 迁移到 Weight，使权重和激活都能使用 INT8（W8A8）矩阵乘。",
+      "impact": "为权重与激活同时量化提供实用的 PTQ 方案，连接算法级量化与 TensorRT-LLM、ONNX Runtime 等工程实现。",
+      "limits": "W8A8 的收益取决于硬件 INT8 Tensor Core、量化粒度、算子融合和具体模型；论文中的吞吐/显存数字不能直接外推到所有设备。",
+      "next": [
+        "awq",
+        "deepseek-v3",
+        "sglang-v1"
+      ],
+      "firstPublic": "2022-11-18",
+      "formal": "ICML 2023",
+      "paper": "https://arxiv.org/abs/2211.10438",
+      "implementation": "https://github.com/mit-han-lab/smoothquant",
+      "tags": [
+        "activation-quantization",
+        "int8",
+        "ptq"
       ]
     },
     {
@@ -677,6 +760,34 @@
       ]
     },
     {
+      "id": "chatgpt",
+      "plot": 2022.91,
+      "date": "2022-11-30",
+      "year": 2022,
+      "lane": "ecosystem",
+      "name": "ChatGPT Public Research Preview",
+      "short": "ChatGPT",
+      "kind": "release",
+      "problem": "强模型能力如何以普通用户可理解的方式进入真实交互场景，并收集开放环境中的反馈？",
+      "design": "以对话格式提供模型交互，支持追问、纠错与拒答；初始版本基于 GPT-3.5，并使用与 InstructGPT 相近的 RLHF 方法。",
+      "impact": "让对话式 LLM 成为大众产品形态，促使行业将重点从单纯模型基准扩展到指令遵循、对话质量、工具使用和产品级可靠性。",
+      "limits": "ChatGPT 是产品发布节点，不是新的 Transformer 架构；初代版本的能力、知识时效性与可靠性不能代表后续模型。",
+      "next": [
+        "gpt4",
+        "llama2",
+        "react",
+        "toolformer"
+      ],
+      "firstPublic": "2022-11-30",
+      "formal": "OpenAI Research Preview 发布",
+      "paper": "https://openai.com/index/chatgpt/",
+      "tags": [
+        "product",
+        "rlhf",
+        "conversational-ai"
+      ]
+    },
+    {
       "id": "toolformer",
       "plot": 2023.12,
       "date": "2023-02-09",
@@ -701,6 +812,34 @@
         "tool-use",
         "api-calling",
         "agent"
+      ]
+    },
+    {
+      "id": "gpt4",
+      "plot": 2023.2,
+      "date": "2023-03-14",
+      "year": 2023,
+      "lane": "architecture",
+      "name": "GPT-4",
+      "short": "GPT-4",
+      "kind": "model",
+      "problem": "扩大语言模型能力后，如何把更强推理与图像输入等多模态能力带入通用模型，同时改善事实性与可控性？",
+      "design": "OpenAI 发布可接收图像与文本、输出文本的多模态模型；技术报告说明它基于 Transformer 自回归预训练并经过后训练对齐，但没有公开完整架构细节与参数规模。",
+      "impact": "推动多模态通用模型进入主流产品，并把系统训练、对齐、评测、风险控制和规模化部署纳入同一工程问题。",
+      "limits": "不要根据公开产品行为推断未公开的层数、专家数或训练配方；GPT-4 技术报告发布日期与产品发布日不同。",
+      "next": [
+        "llava",
+        "deepseek-r1",
+        "deepseek-v41"
+      ],
+      "firstPublic": "2023-03-14（官方发布）",
+      "formal": "GPT-4 Technical Report：2023-03-27",
+      "paper": "https://openai.com/index/gpt-4-research/",
+      "implementation": "https://cdn.openai.com/papers/gpt-4.pdf",
+      "tags": [
+        "multimodal",
+        "reasoning",
+        "model-release"
       ]
     },
     {
@@ -756,6 +895,34 @@
       ]
     },
     {
+      "id": "awq",
+      "plot": 2023.42,
+      "date": "2023-06-01",
+      "year": 2023,
+      "lane": "serving",
+      "name": "AWQ / Activation-aware Weight Quantization",
+      "short": "AWQ",
+      "kind": "paper",
+      "problem": "低比特 Weight-only Quantization 中，部分权重通道对模型输出更敏感，均匀量化会导致不必要的误差。",
+      "design": "通过 Activation Statistics 识别 Salient Channels，再通过等价缩放变换保护敏感通道，不需要反向传播或重建训练。",
+      "impact": "成为开放权重 LLM 的重要 W4A16/Weight-only 量化路线之一，并被多个 Serving/Inference 框架采用。",
+      "limits": "AWQ 的实际速度需要匹配 GPU Kernel、权重打包与计算格式；量化文件可加载不代表必然有更高 TPS。",
+      "next": [
+        "deepseek-v2",
+        "deepseek-v3",
+        "sglang-v1"
+      ],
+      "firstPublic": "2023-06-01",
+      "formal": "MLSys 2024",
+      "paper": "https://arxiv.org/abs/2306.00978",
+      "implementation": "https://github.com/mit-han-lab/llm-awq",
+      "tags": [
+        "weight-only-quantization",
+        "int4",
+        "activation-aware"
+      ]
+    },
+    {
       "id": "gqa",
       "plot": 2023.43,
       "date": "2023-05-22",
@@ -782,30 +949,33 @@
       ]
     },
     {
-      "id": "orca",
-      "plot": 2023.45,
-      "date": "2023-06",
+      "id": "llama2",
+      "plot": 2023.55,
+      "date": "2023-07-18",
       "year": 2023,
-      "lane": "serving",
-      "name": "Orca / Iteration-Level Scheduling",
-      "short": "Orca",
-      "kind": "paper",
-      "problem": "请求完成时间差异导致静态 Batch 的 GPU 资源浪费。",
-      "design": "以 iteration-level scheduling 为基础，把 Continuous Batching 的调度粒度放到每次模型迭代。",
-      "impact": "成为后续高吞吐 LLM Serving 调度系统的重要方向。",
-      "limits": "并发、Prefill 长度差异、KV Cache 管理与公平性仍需要联合优化。",
+      "lane": "architecture",
+      "name": "Llama 2 / Open-weight LLM Ecosystem",
+      "short": "Llama 2",
+      "kind": "model",
+      "problem": "研究机构与企业如何在闭源 API 之外获得可部署、可微调和可研究的基础模型？",
+      "design": "Meta 发布 7B、13B、70B 预训练模型及 Llama 2-Chat，提供模型权重、技术报告和使用许可，推动开放权重生态扩张。",
+      "impact": "显著扩大开源社区对模型微调、推理部署、量化、Serving 和生态工具链的参与；也让开放权重模型成为推理系统研究的主要载体之一。",
+      "limits": "Open-weight 不等同于 OSI 意义上的完全开源；许可、训练数据、完整训练流程与模型权重开放程度需要分别判断。",
       "next": [
-        "pagedattention",
-        "sarathi",
-        "distserve"
+        "mixtral",
+        "deepseek-v2",
+        "gptq",
+        "awq",
+        "sglang-v1"
       ],
-      "firstPublic": "2022-11",
-      "formal": "OSDI 2022",
-      "paper": "https://www.usenix.org/conference/osdi22/presentation/yu",
+      "firstPublic": "2023-07-18",
+      "formal": "Meta 官方发布 / Llama 2 Technical Report",
+      "paper": "https://arxiv.org/abs/2307.09288",
+      "implementation": "https://ai.meta.com/research/publications/llama-2-open-foundation-and-fine-tuned-chat-models/",
       "tags": [
-        "serving",
-        "continuous-batching",
-        "scheduling"
+        "open-weights",
+        "foundation-model",
+        "ecosystem"
       ]
     },
     {
@@ -916,6 +1086,35 @@
         "long-context",
         "context-parallel",
         "distributed-attention"
+      ]
+    },
+    {
+      "id": "splitwise",
+      "plot": 2023.91,
+      "date": "2023-11-30",
+      "year": 2023,
+      "lane": "serving",
+      "name": "Splitwise / Phase Splitting",
+      "short": "Splitwise",
+      "kind": "system",
+      "problem": "Prefill 是计算密集阶段，Decode 更偏内存带宽与功耗受限；同一台机器使用同一类昂贵 GPU 会造成资源错配。",
+      "design": "把 Prompt Computation 与 Token Generation 拆到不同机器，按阶段选择合适硬件，并优化跨机器传递中间状态/KV 的互联路径。",
+      "impact": "将 Prefill/Decode 分离从调度策略提升为硬件资源池与集群拓扑设计，为后续 DistServe 等 P/D disaggregation 工作提供并行研究路线。",
+      "limits": "跨机器状态传输、队列、KV 迁移和阶段负载波动可能抵消资源匹配收益；论文加速数字只适用于其模型、硬件与成本预算。",
+      "next": [
+        "distserve",
+        "sarathi",
+        "mooncake",
+        "kv-survey"
+      ],
+      "firstPublic": "2023-11-30",
+      "formal": "ISCA 2024（2024-06）",
+      "paper": "https://arxiv.org/abs/2311.18677",
+      "implementation": "https://www.microsoft.com/en-us/research/publication/splitwise-efficient-generative-llm-inference-using-phase-splitting/",
+      "tags": [
+        "prefill-decode",
+        "disaggregation",
+        "serving"
       ]
     },
     {
