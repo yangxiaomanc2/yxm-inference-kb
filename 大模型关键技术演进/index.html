@@ -22,7 +22,23 @@ a{color:#a85e43;text-decoration:none}a:hover{text-decoration:underline}button{fo
 .toc{position:sticky;top:82px;max-height:calc(100vh - 108px);overflow:auto;padding:14px 0;border-right:1px solid var(--line)}.toc-title{font:10px var(--mono);letter-spacing:.16em;color:var(--muted);margin:0 18px 13px}.toc a{display:block;padding:7px 18px;color:#77756f;font-size:12px;line-height:1.45;border-left:2px solid transparent}.toc a:hover{color:var(--ink);text-decoration:none}.toc a.active{color:var(--ink);border-left-color:var(--accent);background:#f1eee8}.content{min-width:0}.intro{font:20px/1.8 var(--serif);color:#4c4942;margin:0 0 34px}
 #body{font-size:15.5px;line-height:1.85;overflow-wrap:anywhere}#body h2{font:500 clamp(25px,3vw,32px)/1.35 var(--serif);letter-spacing:-.02em;margin:70px 0 20px;padding-top:7px;scroll-margin-top:84px;color:#20201d}#body h2:first-child{margin-top:0}#body h3{font:500 21px/1.45 var(--serif);margin:38px 0 12px;scroll-margin-top:84px}#body h4{font:650 16px/1.5 var(--sans);margin:28px 0 10px}#body p{margin:14px 0;color:#393833}#body ul,#body ol{padding-left:1.45em;margin:14px 0 18px}#body li{margin:7px 0;padding-left:2px}#body strong{font-weight:650;color:#24231f}#body a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;overflow-wrap:anywhere}#body blockquote{padding:13px 18px;background:var(--soft);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;color:#625e55;margin:23px 0}#body blockquote p{margin:2px 0;color:inherit}#body code{font:.88em var(--mono);background:#eeece6;padding:.14em .36em;border-radius:4px}#body pre{overflow:auto;background:#172330;color:#e6edf2;padding:18px 20px;border-radius:8px;font:13px/1.7 var(--mono);margin:21px 0}#body pre code{background:none;padding:0}#body hr{border:0;border-top:1px solid var(--line);margin:44px 0}
 .tw{overflow-x:auto;margin:22px 0;border:1px solid var(--line);border-radius:9px;background:#fff}#body table{border-collapse:collapse;width:100%;font-size:13.5px}#body th,#body td{padding:10px 13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;min-width:110px}#body th{background:var(--soft);white-space:nowrap;font-weight:650}
-.diagram{margin:28px 0 40px}.diagram img{display:block;width:100%;height:auto;border:1px solid #e0e2de;border-radius:14px;box-shadow:0 8px 26px #192b390a}.diagram figcaption{font-size:12px;color:var(--muted);margin-top:9px}
+.diagram{margin:30px 0 42px;padding:16px;background:#f5f4ef;border:1px solid #e2e0d8;border-radius:10px}
+.diagram-title{font:600 15px/1.5 var(--sans);color:var(--ink);margin:0 0 12px}
+.diagram-sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.diagram-source{min-width:0;background:#fff;border:1px solid #e2e0d8;border-radius:7px;padding:9px}
+.diagram-source-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:11px;color:#5f676e;margin-bottom:8px}
+.diagram-source-head a{white-space:nowrap;font-size:11px}
+.diagram-frame{display:block;width:100%;height:500px;border:1px solid #e7e7e2;border-radius:4px;background:#f7f7f4}
+.diagram-source-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 2px 2px}
+.diagram-supplement{margin-top:14px;padding-top:12px;border-top:1px dashed #d7d4cc}
+.diagram-supplement img{display:block;width:100%;height:auto;border:1px solid #e0e2de;border-radius:8px;background:#fff}
+.diagram-supplement .diagram-source-note{margin-top:7px}
+.diagram figcaption{font-size:11px;color:var(--muted);margin-top:11px}
+.atlas-callout{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:22px 25px;margin:12px auto 28px;background:#f0eee8;border:1px solid #e2dfd7;border-radius:9px}
+.atlas-callout h2{font:500 21px var(--serif);margin:0 0 5px}.atlas-callout p{margin:0;color:var(--muted);font-size:13px}
+.atlas-callout a{white-space:nowrap;padding:9px 13px;background:#172b3d;color:#fff;border-radius:5px;font-size:12px}
+@media(max-width:650px){.diagram{padding:10px;margin-inline:-3px}.diagram-sources{grid-template-columns:1fr}.diagram-frame{height:420px}.atlas-callout{display:block;padding:17px}.atlas-callout a{display:inline-block;margin-top:12px}}
+
 .editor{display:none;margin-top:28px}.editor textarea{width:100%;min-height:72vh;background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;font:13px/1.7 var(--mono);color:var(--ink);resize:vertical}.editor-row{display:flex;align-items:center;gap:10px;margin-top:10px}.editor-row span{margin-right:auto;color:var(--muted);font-size:12px}.editor-row button{border:1px solid var(--ink);background:transparent;padding:7px 16px;border-radius:999px;color:var(--ink);font-size:12px}.editor-row .primary{background:var(--accent);border-color:var(--accent);color:white}
 body.edit #body{display:none}body.edit .editor{display:block}
 .banner{margin-top:18px;background:var(--soft);border-left:3px solid var(--accent);padding:11px 14px;color:var(--muted);font-size:13px;border-radius:0 8px 8px 0}.banner[hidden]{display:none}
@@ -34,7 +50,7 @@ body.edit #body{display:none}body.edit .editor{display:block}
 </head>
 <body>
 <div class="top"><span id="progress"></span></div>
-<header class="nav"><a class="brand" href="../">YXM Knowledge Base</a><div class="nav-right"><a href="../">知识库首页</a><a href="./技术内容.md">Markdown</a><button id="toggle">编辑</button><button id="export">导出</button></div></header>
+<header class="nav"><a class="brand" href="../">YXM Knowledge Base</a><div class="nav-right"><a href="../">知识库首页</a><a href="./技术史图谱/">技术史图谱</a><a href="./技术内容.md">Markdown</a><button id="toggle">编辑</button><button id="export">导出</button></div></header>
 <section class="hero" aria-labelledby="hero-title">
  <div class="hero-inner"><p class="eyebrow" id="eyebrow">YXM KNOWLEDGE BASE / LLM TECHNOLOGY</p>
  <h1 id="hero-title">The Architecture<br>of Intelligence.</h1>
@@ -49,6 +65,7 @@ body.edit #body{display:none}body.edit .editor{display:block}
  <div class="timeline-scroll"><img src="./assets/00-evolution-roadmap.svg" alt="2017至2025年大模型关键技术演进时间线，包含Transformer、MQA、RAG、ViT、FlashAttention、GQA、PagedAttention、MLA、YaRN和Agent等代表方向。"></div>
  <p class="timeline-foot">年份用于标记代表性论文或公开发布，不代表该方向最早研究或产业普及时间。</p>
 </section>
+<div class="wrap"><section class="atlas-callout"><div><h2>继续探索：大模型技术史图谱</h2><p>2014–2026 多泳道时间线，包含论文首次公开时间、正式发表、原始设计、工程影响与后续分支。</p></div><a href="./技术史图谱/">打开交互式技术地图 ↗</a></section></div>
 <main class="layout" id="reading">
  <aside class="toc" aria-label="章节目录"><div class="toc-title">IN THIS GUIDE / 目录</div><nav id="toc"></nav></aside>
  <section class="content">
@@ -67,16 +84,16 @@ const SB_KEY='sb_publishable_iwjdJ0BVThvZVEpq2t2tgw_OskNS6U1';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s);
 const FIGURES={
- transformer:['./assets/01-transformer.svg','Transformer 的简化 Decoder-only 数据路径'],
- 'attention-heads':['./assets/02-attention-heads.svg','MHA、GQA 与 MQA 的 KV Head 共享关系'],
- 'moe-routing':['./assets/03-moe-routing.svg','MoE Router 如何选择 Top-K 专家'],
- 'prefill-decode-kv':['./assets/04-inference-cache.svg','Prefill、KV Cache 与 Decode 的关系'],
- 'flash-paged-prefix':['./assets/04b-serving-optimizations.svg','FlashAttention、PagedAttention 与 Prefix Cache 分别如何优化推理系统'],
- 'long-context':['./assets/05-long-context.svg','长上下文的四类互补优化方向'],
- 'rag-pipeline':['./assets/06-rag.svg','RAG 文档检索与生成流程'],
- 'training-pipeline':['./assets/07-training.svg','预训练、后训练与推理时计算'],
- multimodal:['./assets/08-multimodal.svg','文本、图像、音频和视频进入多模态模型'],
- 'agent-loop':['./assets/09-agent-loop.svg','Agent 规划、工具执行与观察循环']
+ transformer:{title:'Transformer 原始设计',sources:[{label:'Attention Is All You Need · Figure 1',url:'https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=3',note:'这是原始 Encoder–Decoder Transformer 图。今天的 GPT 类 Decoder-only 架构是在后续演进中选择并调整了其中的 Decoder 路线。'}],supplement:{src:'./assets/01-transformer.svg',label:'Decoder-only 生成模型补充示意图',note:'本图为本专题自绘补充，不是论文原图；用于帮助理解现代生成模型的 Token → Block → Next Token 路径。'}},
+ 'attention-heads':{title:'MHA / GQA / MQA / MLA：原始结构对比',sources:[{label:'GQA 原论文 · Figure 2（MHA / GQA / MQA）',url:'https://arxiv.org/pdf/2305.13245#page=2',note:'原论文并排展示 Query Head 与 KV Head 的分组关系。论文注明 CC BY 4.0；这里仍直接嵌入原文，不另行复制。'},{label:'DeepSeek-V2 · Figure 3（加入 MLA）',url:'https://arxiv.org/pdf/2405.04434#page=7',note:'将 MHA、GQA、MQA 与 MLA 的 latent KV 压缩设计放在同一张原图中。'}]},
+ 'moe-routing':{title:'Switch Transformer 原始专家路由图',sources:[{label:'Switch Transformers · Figure 2',url:'https://jmlr.org/papers/volume23/21-0998/21-0998.pdf#page=4',note:'原图展示 Switch FFN、Router、Token 到 Expert 的路由与加权输出。'}]},
+ 'prefill-decode-kv':{title:'Prefill、Decode 与 KV Cache',supplement:{src:'./assets/04-inference-cache.svg',label:'Prefill / Decode / KV Cache 补充示意图',note:'本专题自绘概念图，用来串起两个推理阶段。KV Cache 保存历史 K/V，不是把对话文本本身压缩成摘要。'}},
+ 'flash-paged-prefix':{title:'FlashAttention 与 PagedAttention 的原始设计',sources:[{label:'FlashAttention · Figure 1（IO-aware tiling）',url:'https://proceedings.neurips.cc/paper_files/paper/2022/file/67d57c32e20fd0a7a302cb81d36e40d5-Paper-Conference.pdf#page=2',note:'原图给出 GPU Memory Hierarchy、Tiling 与减少 HBM ↔ SRAM 搬运的路径。'},{label:'PagedAttention · Figure 6（Block Table）',url:'https://arxiv.org/pdf/2309.06180#page=6',note:'原图说明逻辑 KV Block 经 Block Table 映射到非连续物理 Block。'}],supplement:{src:'./assets/04b-serving-optimizations.svg',label:'三类 Serving 优化的关系补充图',note:'本专题自绘补充图；将 FlashAttention、PagedAttention 与 Prefix Cache 放在同一视图中，但三者分别优化 IO、内存管理和跨请求前缀复用。'}},
+ 'long-context':{title:'长上下文：Ring Attention 与 LongRoPE 原图',sources:[{label:'Ring Attention · Figure 2',url:'https://arxiv.org/pdf/2310.01889#page=3',note:'原图展示序列块如何分布到多个设备，K/V 如何环形传递并与本地计算重叠。'},{label:'LongRoPE 原论文',url:'https://arxiv.org/pdf/2402.13753#page=2',note:'查看非均匀位置插值与长位置扩展设计；最大窗口与有效长程检索能力需要分开评估。'}]},
+ 'rag-pipeline':{title:'RAG 的原始检索—生成架构',sources:[{label:'Retrieval-Augmented Generation · Figure 1',url:'https://arxiv.org/pdf/2005.11401#page=2',note:'作者原图展示 Retriever、Document Index、Generator 以及参数化/非参数化记忆之间的关系。'}]},
+ 'training-pipeline':{title:'InstructGPT 的 RLHF 三阶段流程',sources:[{label:'Training language models to follow instructions with human feedback · Figure 2',url:'https://cdn.openai.com/papers/Training_language_models_to_follow_instructions_with_human_feedback.pdf#page=3',note:'原图分别展示 SFT 示范数据、Reward Model 偏好比较与 PPO 更新，不能把它们笼统称为一次 SFT。'}]},
+ multimodal:{title:'ViT 与 LLaVA 的视觉输入结构',sources:[{label:'Vision Transformer · 原论文 Figure 1',url:'https://arxiv.org/pdf/2010.11929#page=1',note:'查看图像 Patch 化与 Transformer Encoder 的原始设计。'},{label:'LLaVA · Figure 1',url:'https://arxiv.org/pdf/2304.08485#page=2',note:'原图展示 Vision Encoder、Projection 与 LLM 的连接方式及视觉指令数据构建。'}],supplement:{src:'./assets/08-multimodal.svg',label:'多模态统一输入补充图',note:'本专题自绘概念图，帮助比较文本、图像、音频与视频在进入模型前的不同编码路径。'}},
+ 'agent-loop':{title:'ReAct：Reasoning + Acting 的原始轨迹图',sources:[{label:'ReAct · Figure 1',url:'https://arxiv.org/pdf/2210.03629#page=2',note:'原图对比 Standard、CoT、Act-only 与 ReAct 的 Thought / Action / Observation 轨迹。'}],supplement:{src:'./assets/09-agent-loop.svg',label:'Agent Runtime 循环补充图',note:'本专题自绘补充图，强调模型计划与工具运行时执行是不同责任层。'}}
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function inline(text){
@@ -108,7 +125,11 @@ function renderMd(md){
   const fig=line.match(/^〔图：([a-z0-9-]+)〕$/);
   if(fig){
    const item=FIGURES[fig[1]];
-   if(item)out.push('<figure class="diagram"><img loading="lazy" src="'+item[0]+'" alt="'+esc(item[1])+'"><figcaption>'+esc(item[1])+' · 本专题依据原始论文与公开技术资料重绘</figcaption></figure>');
+   if(item){
+    const sources=(item.sources||[]).map(src=>'<div class="diagram-source"><div class="diagram-source-head"><span>'+esc(src.label)+'</span><a href="'+esc(src.url)+'" target="_blank" rel="noopener">打开原文 ↗</a></div><iframe class="diagram-frame" loading="lazy" title="'+esc(src.label)+'" src="'+esc(src.url)+'"></iframe><p class="diagram-source-note">'+esc(src.note||'原始论文 / 官方来源。')+'</p></div>').join('');
+    const supplement=item.supplement?'<div class="diagram-supplement"><div class="diagram-source-head"><span>'+esc(item.supplement.label)+'</span></div><img loading="lazy" src="'+item.supplement.src+'" alt="'+esc(item.supplement.label)+'"><p class="diagram-source-note">'+esc(item.supplement.note)+'</p></div>':'';
+    out.push('<figure class="diagram"><div class="diagram-title">'+esc(item.title)+'</div>'+(sources?'<div class="diagram-sources">'+sources+'</div>':'')+supplement+'<figcaption>原图优先嵌入论文 / 官方页面；补充示意图单独标明为本专题绘制。</figcaption></figure>');
+   }
    i++;continue;
   }
   if(line.startsWith(fence)){
