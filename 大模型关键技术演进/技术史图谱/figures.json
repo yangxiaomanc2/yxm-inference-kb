@@ -193,6 +193,48 @@
       "kind": "web",
       "license": "DeepSeek 官方博客；原始图示保留来源",
       "note": "查看官方对新架构、输入/输出激活规模、多模态与 KV Cache 的说明，并注意官方 benchmark 的测量条件。"
+    },
+    {
+      "id": "hicache-blog",
+      "title": "HiCache GPU / CPU / External Storage 多级缓存",
+      "paper": "HiCache in SGLang: hybrid-model caching",
+      "figure": "Official SGLang Blog",
+      "url": "https://www.sglang.io/blog/hicache",
+      "kind": "web",
+      "license": "SGLang 官方博客原文嵌入",
+      "note": "图示 L1 GPU、L2 CPU、L3 外部存储的 Prefix Cache 分层与恢复路径。"
+    },
+    {
+      "id": "unified-radix-blog",
+      "title": "Unified Radix Cache 的混合模型状态复用",
+      "paper": "Unified Radix Cache in SGLang",
+      "figure": "Official SGLang Blog",
+      "url": "https://www.sglang.io/blog/unified-radix-cache",
+      "kind": "web",
+      "license": "SGLang 官方博客原文嵌入",
+      "note": "区分 FULL Attention KV、SWA 窗口状态与 Mamba Recurrent State 的缓存语义。"
+    },
+    {
+      "id": "llava-fig1",
+      "title": "LLaVA 视觉指令微调架构",
+      "paper": "Visual Instruction Tuning",
+      "figure": "Figure 1",
+      "url": "https://arxiv.org/pdf/2304.08485#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "arXiv 原论文嵌入，不在仓库复制图片",
+      "note": "原图展示 Vision Encoder、Projection 与 LLM 的连接方式，以及视觉指令数据生成。"
+    },
+    {
+      "id": "mamba2-fig",
+      "title": "Mamba-2 / State Space Duality 原始设计",
+      "paper": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
+      "figure": "Figure 1",
+      "url": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/dao24a/dao24a.pdf#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "PMLR 官方论文 PDF 嵌入",
+      "note": "从 Structured State Space Duality 理解 Attention 与 SSM 的联系及 Mamba-2 架构。"
     }
   ]
 }
