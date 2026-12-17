@@ -9,3 +9,12 @@
 - 补齐 Speculative Decoding、FlashAttention-2、LongRoPE、Mamba-2、o1/Test-time Compute、HiCache 与 Unified Radix Cache 等演化节点。
 - 校正 CLIP 首次公开日期，合并重复的 MHA 基线节点，并将 RAG 生态演进标为跨年工程趋势，避免伪造单一“发明日期”。
 - 建立 JSON 字段、原图版权与维护核查规则。
+
+
+## 2026-12-17 · Living Technology Atlas v1.1
+
+- 节点由 62 扩展至 69 个；原始图源由 22 扩展至 26 组。
+- 新增 ChatGPT、GPT-4、Llama 2、Splitwise、GPTQ、SmoothQuant、AWQ，补齐产品生态、开放权重、P/D 拆分与量化支线。
+- 校正 Orca 为 OSDI 2022，区分 Splitwise 2023 首次公开与 ISCA 2024 正式发表。
+- 主入门文章加入 GQA / MLA、MoE、FlashAttention、PagedAttention、RAG、RLHF、ViT、LLaVA 和 ReAct 的原始 PDF/官方页面嵌入。
+- 新增 GPTQ Figure 1 与 SmoothQuant Figure 2 原图索引；官方博客图保留在原页面上下文，不重新托管。
