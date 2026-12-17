@@ -235,6 +235,48 @@
       "page": 2,
       "license": "PMLR 官方论文 PDF 嵌入",
       "note": "从 Structured State Space Duality 理解 Attention 与 SSM 的联系及 Mamba-2 架构。"
+    },
+    {
+      "id": "gptq-fig1",
+      "title": "GPTQ 的 3/4-bit 权重量化结果对比",
+      "paper": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+      "figure": "Figure 1",
+      "url": "https://arxiv.org/pdf/2210.17323#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "直接嵌入 arXiv / ICLR 原论文 PDF；不复制图像到仓库",
+      "note": "原图比较 OPT 4-bit、BLOOM 3-bit GPTQ 与 FP16、Round-to-Nearest 在不同模型规模上的困惑度；它展示的是准确率—压缩率结果，不是 GPTQ 算法流程图。"
+    },
+    {
+      "id": "smoothquant-fig2",
+      "title": "SmoothQuant：把量化难度从 Activation 迁移到 Weight",
+      "paper": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+      "figure": "Figure 2",
+      "url": "https://arxiv.org/pdf/2211.10438#page=2",
+      "kind": "pdf",
+      "page": 2,
+      "license": "直接嵌入 PMLR / arXiv 原论文 PDF；不复制图像到仓库",
+      "note": "原图展示激活离群值拉大量化范围，以及通过等价缩放迁移量化难度的直觉。"
+    },
+    {
+      "id": "awq-page",
+      "title": "AWQ 原始设计、论文图与官方实现",
+      "paper": "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration",
+      "figure": "Official MIT HAN Lab Project Page",
+      "url": "https://hanlab.mit.edu/projects/awq",
+      "kind": "web",
+      "license": "MIT HAN Lab 官方项目页面；原图留在原站上下文",
+      "note": "官方页汇总 Activation-aware Weight Quantization 的研究图、论文、Poster、代码和后续 TinyChat 工程进展。"
+    },
+    {
+      "id": "splitwise-page",
+      "title": "Splitwise：Prefill / Decode Phase Splitting",
+      "paper": "Splitwise: Efficient Generative LLM Inference Using Phase Splitting",
+      "figure": "Microsoft Research Publication Page",
+      "url": "https://www.microsoft.com/en-us/research/publication/splitwise-efficient-generative-llm-inference-using-phase-splitting/",
+      "kind": "web",
+      "license": "Microsoft Research 官方出版页面；论文原图在原文 PDF 中",
+      "note": "从官方页面进入论文，重点查看两阶段的资源特征、机器拆分方式和 KV/状态传输路径。"
     }
   ]
 }
