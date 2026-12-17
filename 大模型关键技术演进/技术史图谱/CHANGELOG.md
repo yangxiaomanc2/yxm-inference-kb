@@ -18,3 +18,4 @@
 - 校正 Orca 为 OSDI 2022，区分 Splitwise 2023 首次公开与 ISCA 2024 正式发表。
 - 主入门文章加入 GQA / MLA、MoE、FlashAttention、PagedAttention、RAG、RLHF、ViT、LLaVA 和 ReAct 的原始 PDF/官方页面嵌入。
 - 新增 GPTQ Figure 1 与 SmoothQuant Figure 2 原图索引；官方博客图保留在原页面上下文，不重新托管。
+- 修复 Transformer Figure 1 与 FlashAttention Figure 1 的嵌入：改用 arXiv 原论文 PDF，规避 NeurIPS 站点拒绝跨站 iframe；图号与 PDF 页码已重新核对。
