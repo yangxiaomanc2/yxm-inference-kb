@@ -1,19 +1,26 @@
 # 大模型关键技术演进
 
-[打开网页专题](./) · [阅读 Markdown 原文](./技术内容.md) · [返回知识库首页](../)
+- [打开专题网页](./)
+- [打开交互式技术史图谱（2014–2026）](./技术史图谱/)
+- [阅读 Markdown 原文](./技术内容.md)
 
-面向零基础读者的八篇知识体系：Transformer、模型架构进化、推理效率、长上下文、RAG 与实时搜索、训练与推理能力、多模态、Agent。
+本专题分成两层：
 
-## 配套图示
-- `assets/00-evolution-roadmap.svg`：技术演进时间线
-- `assets/01-transformer.svg`：Transformer Decoder-only 基础结构
-- `assets/02-attention-heads.svg`：MHA / GQA / MQA 对比
-- `assets/03-moe-routing.svg`：MoE 路由机制
-- `assets/04-inference-cache.svg`：Prefill / Decode / KV Cache / 推理优化
-- `assets/05-long-context.svg`：长上下文优化维度
-- `assets/06-rag.svg`：RAG Pipeline
-- `assets/07-training.svg`：训练与推理能力进化
-- `assets/08-multimodal.svg`：多模态架构
-- `assets/09-agent-loop.svg`：Agent 执行循环
+1. **概念入门：** 解释 Transformer、Attention、MoE、KV Cache、长上下文、RAG、训练、多模态与 Agent 的基础概念。
+2. **技术史图谱：** 以 9 条技术线追踪 2014–2026 年具有代表性的论文、模型发布、推理框架与协议演进。每个节点分别记录首次公开、正式发表/发布、解决的问题、原始设计、工程影响、局限与后续分支。
 
-所有 SVG 均为本专题重绘的概念图，不伪装成论文原图；相关章节提供原始论文和官方资料链接。
+## 图像来源原则
+
+- 优先嵌入原始论文 PDF 对应 Figure 或官方技术博客原图，不把原图二次临摹后冒充原图。
+- 版权许可不明确时，直接嵌入论文/官方页面并保留原始链接，不将原图复制到仓库。
+- 只有在原文缺少适用图示或需要补充系统层关系时才自行绘制；自绘图会明确标注为“补充示意图”。
+- 具体来源、Figure 编号、许可说明记录在 `技术史图谱/figures.json`。
+
+## 维护入口
+
+- `技术史图谱/milestones.json`：节点、时间、问题、设计、影响、局限与后续关系。
+- `技术史图谱/figures.json`：论文原图、官方页面、图号、PDF 页码、来源与许可策略。
+- `技术史图谱/README.md`：字段定义、更新原则和核查流程。
+- `技术史图谱/CHANGELOG.md`：版本更新记录。
+
+数据截止：2026-12-17。图谱是精选索引，不声称穷尽所有论文或产品版本。
