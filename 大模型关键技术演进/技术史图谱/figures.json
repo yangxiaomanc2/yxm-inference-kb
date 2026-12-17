@@ -62,11 +62,11 @@
       "title": "ViT：图像 Patch 序列化并送入 Transformer",
       "paper": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
       "figure": "Figure 1",
-      "url": "https://arxiv.org/pdf/2010.11929#page=2",
+      "url": "https://arxiv.org/pdf/2010.11929#page=3",
       "kind": "pdf",
-      "page": 2,
+      "page": 3,
       "license": "直接嵌入 arXiv 原文；不复制第三方图像",
-      "note": "原图展示 Image → Patches → Linear Projection → Transformer Encoder 的设计。"
+      "note": "Figure 1 位于 PDF 第 3 页（论文印刷页码 2）；原图展示 Image → Patch Embedding → Transformer Encoder。"
     },
     {
       "id": "instructgpt-fig2",
@@ -230,7 +230,7 @@
       "title": "Mamba-2 / State Space Duality 原始设计",
       "paper": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
       "figure": "Figure 1",
-      "url": "https://raw.githubusercontent.com/mlresearch/v235/main/assets/dao24a/dao24a.pdf#page=2",
+      "url": "https://proceedings.mlr.press/v235/dao24a/dao24a.pdf#page=2",
       "kind": "pdf",
       "page": 2,
       "license": "PMLR 官方论文 PDF 嵌入",
