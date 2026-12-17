@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="从 Transformer 基础结构到 MoE、KV Cache、长上下文、RAG、多模态和 Agent，理解推动大模型能力发展的关键技术。">
+<title>从 Transformer 到 Agent · 大模型关键技术演进</title>
+<style>
+:root{--bg:#faf9f5;--paper:#fff;--ink:#171715;--muted:#73716b;--line:#e8e6df;--accent:#c9795b;--soft:#f1efe9;--serif:"Iowan Old Style",Georgia,"Songti SC","Noto Serif SC",serif;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:#a85e43;text-decoration:none}a:hover{text-decoration:underline}button{font:inherit;cursor:pointer}
+.top{position:fixed;z-index:30;top:0;left:0;right:0;height:3px;background:transparent}.top span{display:block;height:100%;width:0;background:var(--accent)}
+.nav{position:fixed;z-index:25;top:0;left:0;right:0;height:58px;padding:0 clamp(18px,4vw,56px);display:flex;align-items:center;justify-content:space-between;background:rgba(16,27,41,.86);backdrop-filter:blur(14px);color:#f4f1e9;border-bottom:1px solid #ffffff18}
+.brand{font:16px var(--serif);color:#f4f1e9;letter-spacing:.02em}.nav-right{display:flex;gap:18px;align-items:center;font-size:12px;color:#c4ced8}.nav-right a{color:inherit}.nav-right button{background:transparent;border:1px solid #ffffff45;border-radius:999px;color:inherit;padding:6px 13px;font-size:12px}.nav-right button.on{background:#c9795b;border-color:#c9795b;color:#fff}
+.hero{min-height:94vh;min-height:94svh;display:flex;align-items:center;position:relative;overflow:hidden;padding:112px clamp(24px,8vw,124px) 80px;background:radial-gradient(ellipse at 78% 30%,#395e7b45,transparent 38%),linear-gradient(135deg,#0c1723,#182d40 60%,#101b29);color:#f3f1ec}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#aac1d011 1px,transparent 1px),linear-gradient(90deg,#aac1d011 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,transparent,#000 28%,#000)}
+.hero:after{content:"";position:absolute;width:min(50vw,610px);aspect-ratio:1;border:1px solid #9bbcd02b;border-radius:50%;right:2%;top:9%;box-shadow:0 0 0 56px #9bbcd00b,0 0 0 112px #9bbcd008}
+.hero-inner{position:relative;z-index:2;max-width:950px}.eyebrow{font:11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#a7c0d1}.hero h1{font:400 clamp(52px,8vw,110px)/.99 var(--serif);letter-spacing:-.055em;margin:28px 0 10px;max-width:900px}.hero-cn{font:400 clamp(22px,3vw,36px)/1.45 var(--serif);color:#dce4e9;margin:12px 0 22px}.hero-lead{color:#b8c4cf;max-width:680px;font-size:15px;line-height:1.85}.hero-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:34px}.enter{display:inline-flex;align-items:center;gap:12px;padding:12px 19px;background:#a85e43;border:1px solid #a85e43;color:white;border-radius:4px;font-size:13px}.enter:hover{background:#8d4e38;text-decoration:none}.source-link{display:inline-flex;color:#d3dce3;font-size:13px;padding:11px 12px}
+.hero-foot{position:absolute;bottom:24px;left:clamp(24px,8vw,124px);right:clamp(24px,8vw,124px);display:flex;justify-content:space-between;color:#8598aa;font:10px var(--mono);letter-spacing:.13em}
+.timeline{background:#070e17;color:#eef3f7;padding:70px clamp(18px,4vw,62px) 62px;overflow:hidden;position:relative}.timeline:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 18% 54%,#217a9622,transparent 34%),radial-gradient(ellipse at 84% 40%,#906dbb18,transparent 33%);pointer-events:none}
+.timeline-head{position:relative;max-width:1320px;margin:0 auto 28px;display:flex;align-items:end;justify-content:space-between;gap:24px}.timeline-kicker{font:10px var(--mono);letter-spacing:.2em;color:#89b1c5}.timeline-head h2{font:400 clamp(29px,4vw,48px)/1.1 var(--serif);margin:12px 0;color:#f0f3f4}.timeline-head p{color:#a7b4c1;font-size:13px;margin:0}.timeline-scroll{position:relative;max-width:1400px;margin:0 auto;overflow-x:auto;border-radius:10px}.timeline img{display:block;width:100%;min-width:980px;height:auto;border-radius:10px}.timeline-foot{max-width:1320px;margin:16px auto 0;color:#8999a8;font-size:11px}
+.layout{max-width:1440px;margin:0 auto;padding:78px clamp(18px,4vw,58px) 110px;display:grid;grid-template-columns:245px minmax(0,860px);gap:clamp(28px,4.5vw,76px);align-items:start}
+.toc{position:sticky;top:82px;max-height:calc(100vh - 108px);overflow:auto;padding:14px 0;border-right:1px solid var(--line)}.toc-title{font:10px var(--mono);letter-spacing:.16em;color:var(--muted);margin:0 18px 13px}.toc a{display:block;padding:7px 18px;color:#77756f;font-size:12px;line-height:1.45;border-left:2px solid transparent}.toc a:hover{color:var(--ink);text-decoration:none}.toc a.active{color:var(--ink);border-left-color:var(--accent);background:#f1eee8}.content{min-width:0}.intro{font:20px/1.8 var(--serif);color:#4c4942;margin:0 0 34px}
+#body{font-size:15.5px;line-height:1.85;overflow-wrap:anywhere}#body h2{font:500 clamp(25px,3vw,32px)/1.35 var(--serif);letter-spacing:-.02em;margin:70px 0 20px;padding-top:7px;scroll-margin-top:84px;color:#20201d}#body h2:first-child{margin-top:0}#body h3{font:500 21px/1.45 var(--serif);margin:38px 0 12px;scroll-margin-top:84px}#body h4{font:650 16px/1.5 var(--sans);margin:28px 0 10px}#body p{margin:14px 0;color:#393833}#body ul,#body ol{padding-left:1.45em;margin:14px 0 18px}#body li{margin:7px 0;padding-left:2px}#body strong{font-weight:650;color:#24231f}#body a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;overflow-wrap:anywhere}#body blockquote{padding:13px 18px;background:var(--soft);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;color:#625e55;margin:23px 0}#body blockquote p{margin:2px 0;color:inherit}#body code{font:.88em var(--mono);background:#eeece6;padding:.14em .36em;border-radius:4px}#body pre{overflow:auto;background:#172330;color:#e6edf2;padding:18px 20px;border-radius:8px;font:13px/1.7 var(--mono);margin:21px 0}#body pre code{background:none;padding:0}#body hr{border:0;border-top:1px solid var(--line);margin:44px 0}
+.tw{overflow-x:auto;margin:22px 0;border:1px solid var(--line);border-radius:9px;background:#fff}#body table{border-collapse:collapse;width:100%;font-size:13.5px}#body th,#body td{padding:10px 13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;min-width:110px}#body th{background:var(--soft);white-space:nowrap;font-weight:650}
+.diagram{margin:28px 0 40px}.diagram img{display:block;width:100%;height:auto;border:1px solid #e0e2de;border-radius:14px;box-shadow:0 8px 26px #192b390a}.diagram figcaption{font-size:12px;color:var(--muted);margin-top:9px}
+.editor{display:none;margin-top:28px}.editor textarea{width:100%;min-height:72vh;background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;font:13px/1.7 var(--mono);color:var(--ink);resize:vertical}.editor-row{display:flex;align-items:center;gap:10px;margin-top:10px}.editor-row span{margin-right:auto;color:var(--muted);font-size:12px}.editor-row button{border:1px solid var(--ink);background:transparent;padding:7px 16px;border-radius:999px;color:var(--ink);font-size:12px}.editor-row .primary{background:var(--accent);border-color:var(--accent);color:white}
+body.edit #body{display:none}body.edit .editor{display:block}
+.banner{margin-top:18px;background:var(--soft);border-left:3px solid var(--accent);padding:11px 14px;color:var(--muted);font-size:13px;border-radius:0 8px 8px 0}.banner[hidden]{display:none}
+.end{margin-top:80px;padding:25px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.end a{margin-right:16px}
+@media(max-width:1000px){.layout{grid-template-columns:1fr;gap:25px}.toc{position:relative;top:auto;max-height:none;border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.toc-title{grid-column:1/-1;margin:4px 8px}.toc a{padding:7px 9px}.content{max-width:860px}}
+@media(max-width:650px){.nav{height:52px}.nav-right{gap:9px;font-size:10px}.nav-right a:nth-child(2){display:none}.hero{min-height:86svh;padding:92px 22px 78px}.hero h1{font-size:56px}.hero-foot{left:22px;right:22px;font-size:8px}.timeline{padding:48px 15px}.timeline-head{display:block}.timeline-head p{margin-top:8px}.layout{padding:48px 18px 76px}.toc{grid-template-columns:1fr 1fr}#body{font-size:15px}#body h2{margin-top:52px}#body h3{font-size:19px;margin-top:30px}.diagram{margin:22px -3px 32px}.editor-row{flex-wrap:wrap}.editor-row span{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><span id="progress"></span></div>
+<header class="nav"><a class="brand" href="../">YXM Knowledge Base</a><div class="nav-right"><a href="../">知识库首页</a><a href="./技术内容.md">Markdown</a><button id="toggle">编辑</button><button id="export">导出</button></div></header>
+<section class="hero" aria-labelledby="hero-title">
+ <div class="hero-inner"><p class="eyebrow" id="eyebrow">YXM KNOWLEDGE BASE / LLM TECHNOLOGY</p>
+ <h1 id="hero-title">The Architecture<br>of Intelligence.</h1>
+ <p class="hero-cn" id="hero-cn">从 Transformer 到 Agent：大模型关键技术演进</p>
+ <p class="hero-lead" id="lead">沿着八个技术篇章，理解现代大模型如何获得能力、如何高效运行，以及如何连接外部世界。</p>
+ <div class="hero-actions"><a class="enter" href="#timeline">开始探索 <span aria-hidden="true">↓</span></a><a class="source-link" href="./技术内容.md">阅读 Markdown 原文 ↗</a></div>
+ </div>
+ <div class="hero-foot"><span>MODEL ARCHITECTURE · INFERENCE · RETRIEVAL · AGENTS</span><span>AN INTRODUCTION TO MODERN LLM SYSTEMS</span></div>
+</section>
+<section class="timeline" id="timeline">
+ <div class="timeline-head"><div><div class="timeline-kicker">A TECHNOLOGY EVOLUTION MAP</div><h2>From Transformer to Agents</h2><p>一条时间线，串起推动大模型发展的代表性技术</p></div></div>
+ <div class="timeline-scroll"><img src="./assets/00-evolution-roadmap.svg" alt="2017至2025年大模型关键技术演进时间线，包含Transformer、MQA、RAG、ViT、FlashAttention、GQA、PagedAttention、MLA、YaRN和Agent等代表方向。"></div>
+ <p class="timeline-foot">年份用于标记代表性论文或公开发布，不代表该方向最早研究或产业普及时间。</p>
+</section>
+<main class="layout" id="reading">
+ <aside class="toc" aria-label="章节目录"><div class="toc-title">IN THIS GUIDE / 目录</div><nav id="toc"></nav></aside>
+ <section class="content">
+  <p class="intro" id="intro">理解大模型，不必从公式开始。先看每项技术解决了什么问题，再把它们放回同一套系统中。</p>
+  <div id="banner" class="banner" hidden></div>
+  <article id="body" aria-live="polite"><p>正在读取知识内容…</p></article>
+  <div class="editor"><textarea id="md" spellcheck="false" aria-label="Markdown 内容"></textarea><div class="editor-row"><span>编辑内容会同步到知识库，公开可见。</span><button id="cancel">取消</button><button id="save" class="primary">保存</button></div></div>
+  <footer class="end"><a href="../">返回知识库首页</a><a href="./技术内容.md">Markdown 原文</a><span>示意图为本专题重绘，图注附相应原始论文或官方资料。</span></footer>
+ </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const PAGE='yxm-kb-llm-evolution';
+const SB_URL='https://jfvktpiumonhsgsgwbcc.supabase.co';
+const SB_KEY='sb_publishable_iwjdJ0BVThvZVEpq2t2tgw_OskNS6U1';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s);
+const FIGURES={
+ transformer:['./assets/01-transformer.svg','Transformer 的简化 Decoder-only 数据路径'],
+ 'attention-heads':['./assets/02-attention-heads.svg','MHA、GQA 与 MQA 的 KV Head 共享关系'],
+ 'moe-routing':['./assets/03-moe-routing.svg','MoE Router 如何选择 Top-K 专家'],
+ 'prefill-decode-kv':['./assets/04-inference-cache.svg','Prefill、KV Cache 与 Decode 的关系'],
+ 'long-context':['./assets/05-long-context.svg','长上下文的四类互补优化方向'],
+ 'rag-pipeline':['./assets/06-rag.svg','RAG 文档检索与生成流程'],
+ 'training-pipeline':['./assets/07-training.svg','预训练、后训练与推理时计算'],
+ multimodal:['./assets/08-multimodal.svg','文本、图像、音频和视频进入多模态模型'],
+ 'agent-loop':['./assets/09-agent-loop.svg','Agent 规划、工具执行与观察循环']
+};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function inline(text){
+ const slots=[];const hold=s=>{slots.push(s);return '\u0000'+(slots.length-1)+'\u0000';};
+ let t=esc(text);const tick=String.fromCharCode(96);
+ t=t.replace(new RegExp(tick+'([^'+tick+']+)'+tick,'g'),(_,v)=>hold('<code>'+v+'</code>'));
+ t=t.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,(_,label,url)=>hold('<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>'));
+ t=t.replace(/\*\*([^*]+)\*\*/g,(_,v)=>hold('<strong>'+v+'</strong>'));
+ return t.replace(/\u0000(\d+)\u0000/g,(_,i)=>slots[Number(i)]);
+}
+function slug(text,used){
+ let s=text.toLowerCase().replace(/[^\w\u4e00-\u9fff]+/g,'-').replace(/^-+|-+$/g,'')||'section';
+ let n=2,base=s;while(used.has(s))s=base+'-'+n++;
+ used.add(s);return s;
+}
+function renderTable(rows){
+ const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+ const head=cells(rows[0]);let html='<div class="tw"><table><thead><tr>'+head.map(x=>'<th>'+inline(x)+'</th>').join('')+'</tr></thead><tbody>';
+ rows.slice(2).forEach(line=>{html+='<tr>'+cells(line).map(x=>'<td>'+inline(x)+'</td>').join('')+'</tr>';});
+ return html+'</tbody></table></div>';
+}
+function renderMd(md){
+ const lines=String(md||'').replace(/\r\n/g,'\n').split('\n');
+ const out=[],toc=[],used=new Set();let i=0,title='';
+ const fence=String.fromCharCode(96).repeat(3);
+ const isBlock=s=>/^(#{1,4}\s|\s*\||>|---+\s*$|\s*([-*]|\d+\.)\s)/.test(s)||s.startsWith(fence)||/^〔图：/.test(s);
+ while(i<lines.length){
+  const line=lines[i];
+  const fig=line.match(/^〔图：([a-z0-9-]+)〕$/);
+  if(fig){
+   const item=FIGURES[fig[1]];
+   if(item)out.push('<figure class="diagram"><img loading="lazy" src="'+item[0]+'" alt="'+esc(item[1])+'"><figcaption>'+esc(item[1])+' · 本专题依据原始论文与公开技术资料重绘</figcaption></figure>');
+   i++;continue;
+  }
+  if(line.startsWith(fence)){
+   const buf=[];i++;
+   while(i<lines.length&&!lines[i].startsWith(fence))buf.push(lines[i++]);
+   i++;out.push('<pre><code>'+esc(buf.join('\n'))+'</code></pre>');continue;
+  }
+  const h=line.match(/^(#{1,4})\s+(.*)$/);
+  if(h){
+   const level=h[1].length,txt=h[2].trim();
+   if(level===1&&!title){title=txt;i++;continue;}
+   const id=slug(txt,used);
+   if(level===2||level===3)toc.push({level,id,text:txt.replaceAll('*','')});
+   out.push('<h'+level+' id="'+id+'">'+inline(txt)+'</h'+level+'>');i++;continue;
+  }
+  if(/^\s*\|/.test(line)&&i+1<lines.length&&/^\s*\|[\s:|-]+\|?\s*$/.test(lines[i+1])){
+   const rows=[];while(i<lines.length&&/^\s*\|/.test(lines[i]))rows.push(lines[i++]);
+   out.push(renderTable(rows));continue;
+  }
+  if(/^---+\s*$/.test(line)){out.push('<hr>');i++;continue;}
+  if(line.startsWith('>')){const q=[];while(i<lines.length&&lines[i].startsWith('>'))q.push(lines[i++].replace(/^>+\s?/,'').trim());out.push('<blockquote>'+inline(q.join(' '))+'</blockquote>');continue;}
+  const li=line.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+  if(li){
+   const tag=/\d+\./.test(li[2])?'ol':'ul';let html='<'+tag+'>';
+   while(i<lines.length){const m=lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);if(!m)break;html+='<li>'+inline(m[3])+'</li>';i++;}
+   out.push(html+'</'+tag+'>');continue;
+  }
+  if(!line.trim()){i++;continue;}
+  const p=[];while(i<lines.length&&lines[i].trim()&&!isBlock(lines[i]))p.push(lines[i++].trim());
+  if(!p.length){p.push(line.trim());i++;}
+  out.push('<p>'+inline(p.join(' '))+'</p>');
+ }
+ return {title,html:out.join('\n'),toc};
+}
+let record=null,observer=null,currentMd='';
+function showBanner(msg){const b=$('#banner');b.hidden=!msg;b.textContent=msg||'';}
+function paint(data){
+ const parsed=renderMd(data.md||'');
+ document.title=(data.title||parsed.title||'大模型关键技术演进')+' · YXM 知识库';
+ $('#hero-cn').textContent=data.display_title||'从 Transformer 到 Agent：大模型关键技术演进';
+ $('#eyebrow').textContent=data.eyebrow||'YXM KNOWLEDGE BASE / LLM TECHNOLOGY';
+ $('#lead').textContent=data.lead||'从 Transformer 基础结构到现代大模型系统的关键技术演进。';
+ $('#body').innerHTML=parsed.html||'<p>本文尚无正文。</p>';
+ $('#intro').textContent=data.intro||'理解大模型，不必从公式开始。先看每项技术解决了什么问题，再把它们放回同一套系统中。';
+ currentMd=data.md||'';$('#md').value=currentMd;
+ const toc=$('#toc');toc.textContent='';
+ parsed.toc.forEach(item=>{
+  const a=document.createElement('a');a.href='#'+item.id;a.textContent=item.text;
+  if(item.level===3)a.style.paddingLeft='30px';
+  toc.appendChild(a);
+ });
+ if(observer)observer.disconnect();
+ const map=new Map([...toc.querySelectorAll('a')].map(a=>[a.hash.slice(1),a]));
+ observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(!e.isIntersecting)return;map.forEach(a=>a.classList.remove('active'));map.get(e.target.id)?.classList.add('active');});
+ },{rootMargin:'-80px 0px -72% 0px'});
+ parsed.toc.forEach(item=>{const h=document.getElementById(item.id);if(h)observer.observe(h);});
+}
+async function load(){
+ const {data,error}=await sb.from('pages_blocks').select('*').eq('page',PAGE).eq('section','article').order('sort').limit(1);
+ if(error){showBanner('暂时无法读取知识内容：'+error.message);$('#body').textContent='内容读取失败。';return;}
+ record=data?.[0]||null;
+ if(!record){showBanner('Supabase 中尚未创建本页内容记录。请检查数据库页面标识。');return;}
+ paint(record.data||{});showBanner('');
+}
+$('#toggle').addEventListener('click',()=>{
+ const editing=!document.body.classList.contains('edit');
+ document.body.classList.toggle('edit',editing);
+ $('#toggle').textContent=editing?'预览':'编辑';$('#toggle').classList.toggle('on',editing);
+ if(editing)$('#md').focus();
+});
+$('#cancel').addEventListener('click',()=>{
+ $('#md').value=currentMd;
+ document.body.classList.remove('edit');$('#toggle').textContent='编辑';$('#toggle').classList.remove('on');
+});
+$('#save').addEventListener('click',async()=>{
+ if(!record){showBanner('当前文章记录不存在，无法保存。');return;}
+ const button=$('#save');button.disabled=true;button.textContent='保存中…';
+ const next={...(record.data||{}),md:$('#md').value};
+ const {data,error}=await sb.from('pages_blocks').update({data:next}).eq('id',record.id).select().single();
+ button.disabled=false;button.textContent='保存';
+ if(error){showBanner('保存失败：'+error.message);return;}
+ record=data;paint(record.data||{});
+ document.body.classList.remove('edit');$('#toggle').textContent='编辑';$('#toggle').classList.remove('on');showBanner('内容已保存并同步。');
+});
+$('#export').addEventListener('click',()=>{
+ const content=document.body.classList.contains('edit')?$('#md').value:currentMd;
+ const url=URL.createObjectURL(new Blob([content],{type:'text/markdown;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='llm-technology-evolution.md';a.click();URL.revokeObjectURL(url);
+});
+sb.channel('kb-'+PAGE).on('postgres_changes',{event:'*',schema:'public',table:'pages_blocks',filter:'page=eq.'+PAGE},()=>{
+ if(!document.body.classList.contains('edit'))load();
+}).subscribe();
+const progress=$('#progress');addEventListener('scroll',()=>{
+ const doc=document.documentElement,max=doc.scrollHeight-innerHeight;
+ progress.style.width=(max>0?scrollY/max*100:0)+'%';
+},{passive:true});
+load();
+</script>
+</body></html>
