@@ -91,7 +91,7 @@
       "next": [
         "bert",
         "gpt1",
-        "mha-mqa-gqa",
+        "mha",
         "vit"
       ],
       "firstPublic": "2017-06-12",
@@ -103,6 +103,62 @@
         "attention",
         "encoder-decoder",
         "parallelism"
+      ]
+    },
+    {
+      "id": "mha",
+      "plot": 2017.48,
+      "date": "2017-06",
+      "year": 2017,
+      "lane": "architecture",
+      "name": "Multi-Head Attention (MHA)",
+      "short": "MHA",
+      "kind": "concept",
+      "problem": "单一注意力头可能难以同时捕获不同类型的位置关系和表示子空间。",
+      "design": "Transformer 将 Q、K、V 投影到多个子空间并行计算注意力，再拼接后投影回模型维度。",
+      "impact": "MHA 成为 Transformer 的标准注意力基线，也为 MQA、GQA 和 MLA 的比较提供参照。",
+      "limits": "多头并行会增加 Key/Value Head 数量与 KV Cache 读取量；训练阶段与 Decode 阶段的瓶颈不同。",
+      "next": [
+        "mqa",
+        "gqa",
+        "deepseek-v2"
+      ],
+      "firstPublic": "2017-06",
+      "formal": "NeurIPS 2017",
+      "paper": "https://arxiv.org/abs/1706.03762",
+      "figure": "transformer-fig1",
+      "tags": [
+        "attention",
+        "multi-head",
+        "kv-cache"
+      ]
+    },
+    {
+      "id": "mha-baseline",
+      "plot": 2017.5,
+      "date": "2017-06",
+      "year": 2017,
+      "lane": "architecture",
+      "name": "Multi-Head Attention Baseline",
+      "short": "MHA baseline",
+      "kind": "concept",
+      "problem": "理解后续 KV Head 共享机制，需要先把标准多头注意力的 Query、Key、Value 分组关系说清楚。",
+      "design": "每个 Attention Head 都有独立投影后的 Q/K/V 表示，多头并行计算后进行拼接与输出投影。",
+      "impact": "为 MQA、GQA 和 MLA 的结构对比提供统一参照。",
+      "limits": "MHA 不是单一最优设计；Decode 的 KV 读取成本随 KV Head 数量增加。",
+      "next": [
+        "mqa",
+        "gqa",
+        "deepseek-v2"
+      ],
+      "firstPublic": "2017-06",
+      "formal": "NeurIPS 2017 原始 Transformer 论文",
+      "paper": "https://arxiv.org/abs/1706.03762",
+      "figure": "transformer-fig1",
+      "tags": [
+        "attention",
+        "mha",
+        "kv-head"
       ]
     },
     {
@@ -202,7 +258,7 @@
       "limits": "过度共享可能带来质量下降或训练稳定性问题；KV 降低并不代表所有推理工作负载都同比加速。",
       "next": [
         "gqa",
-        "deepseek-v2-mla"
+        "deepseek-v2"
       ],
       "firstPublic": "2019-11",
       "formal": "EMNLP 2019 workshop / arXiv",
@@ -266,6 +322,32 @@
       ]
     },
     {
+      "id": "dpr",
+      "plot": 2020.3,
+      "date": "2020-04",
+      "year": 2020,
+      "lane": "knowledge",
+      "name": "Dense Passage Retrieval (DPR)",
+      "short": "DPR",
+      "kind": "paper",
+      "problem": "传统词法检索难以召回词面不同但语义相关的段落。",
+      "design": "用双编码器分别编码 Query 和 Passage，在向量空间中做最大内积检索。",
+      "impact": "建立了现代向量召回/RAG 系统的重要语义检索基线。",
+      "limits": "向量检索依赖训练数据与负样本，精确实体、编号和最新信息仍常需要关键词检索或混合检索。",
+      "next": [
+        "rag",
+        "graphrag"
+      ],
+      "firstPublic": "2020-04",
+      "formal": "EMNLP 2020",
+      "paper": "https://arxiv.org/abs/2004.04906",
+      "tags": [
+        "retrieval",
+        "embedding",
+        "dense-search"
+      ]
+    },
+    {
       "id": "gpt3",
       "plot": 2020.42,
       "date": "2020-05-28",
@@ -295,32 +377,6 @@
       ]
     },
     {
-      "id": "dpr",
-      "plot": 2020.3,
-      "date": "2020-04",
-      "year": 2020,
-      "lane": "knowledge",
-      "name": "Dense Passage Retrieval (DPR)",
-      "short": "DPR",
-      "kind": "paper",
-      "problem": "传统词法检索难以召回词面不同但语义相关的段落。",
-      "design": "用双编码器分别编码 Query 和 Passage，在向量空间中做最大内积检索。",
-      "impact": "建立了现代向量召回/RAG 系统的重要语义检索基线。",
-      "limits": "向量检索依赖训练数据与负样本，精确实体、编号和最新信息仍常需要关键词检索或混合检索。",
-      "next": [
-        "rag",
-        "graphrag"
-      ],
-      "firstPublic": "2020-04",
-      "formal": "EMNLP 2020",
-      "paper": "https://arxiv.org/abs/2004.04906",
-      "tags": [
-        "retrieval",
-        "embedding",
-        "dense-search"
-      ]
-    },
-    {
       "id": "rag",
       "plot": 2020.45,
       "date": "2020-05",
@@ -336,7 +392,7 @@
       "next": [
         "dpr",
         "graphrag",
-        "agent"
+        "agent-runtime"
       ],
       "firstPublic": "2020-05",
       "formal": "NeurIPS 2020",
@@ -364,7 +420,7 @@
       "next": [
         "instructgpt",
         "toolformer",
-        "agent"
+        "agent-runtime"
       ],
       "firstPublic": "2020-06",
       "formal": "OpenAI API research preview",
@@ -389,9 +445,9 @@
       "impact": "将 MoE 从小规模专家模型推向大规模分布式训练实践。",
       "limits": "专家负载不均、All-to-All 通信、容量因子与训练稳定性成为系统成本。",
       "next": [
-        "switch-transformer",
+        "switch",
         "mixtral",
-        "deepseek-v2-mla"
+        "deepseek-v2"
       ],
       "firstPublic": "2020-06",
       "formal": "ICML 2021",
@@ -400,6 +456,58 @@
         "moe",
         "sparse-activation",
         "distributed-training"
+      ]
+    },
+    {
+      "id": "vit",
+      "plot": 2020.82,
+      "date": "2020-10",
+      "year": 2020,
+      "lane": "multimodal",
+      "name": "Vision Transformer (ViT)",
+      "short": "ViT",
+      "kind": "paper",
+      "problem": "视觉模型长期依赖卷积网络，Transformer 是否能直接处理图像序列？",
+      "design": "把图像切成固定 Patch，映射成序列 Embedding，再输入标准 Transformer Encoder。",
+      "impact": "建立纯 Transformer 视觉架构的重要路线，为后续视觉语言、多模态大模型提供基础。",
+      "limits": "早期 ViT 对大规模预训练数据较依赖；图像 Patch 化会丢失局部结构先验。",
+      "next": [
+        "llava"
+      ],
+      "firstPublic": "2020-10-22",
+      "formal": "ICML 2021",
+      "paper": "https://arxiv.org/abs/2010.11929",
+      "figure": "vit-fig1",
+      "tags": [
+        "vision",
+        "patch",
+        "multimodal"
+      ]
+    },
+    {
+      "id": "clip",
+      "plot": 2021.03,
+      "date": "2021-01",
+      "year": 2021,
+      "lane": "multimodal",
+      "name": "CLIP / Image-Text Contrastive Pretraining",
+      "short": "CLIP",
+      "kind": "paper",
+      "problem": "固定类别标签限制视觉模型迁移到新的概念和自然语言任务。",
+      "design": "用大规模图文配对数据做对比学习，使匹配的图片与文本表示接近，不匹配的远离。",
+      "impact": "建立通用视觉—语言表示，为零样本识别、跨模态检索和视觉语言模型提供基础。",
+      "limits": "网络图文监督有噪声与偏差；CLIP 相似度不等于细粒度视觉推理能力。",
+      "next": [
+        "vit",
+        "llava"
+      ],
+      "firstPublic": "2021-01",
+      "formal": "ICML 2021",
+      "paper": "https://arxiv.org/abs/2103.00020",
+      "tags": [
+        "multimodal",
+        "vision-language",
+        "contrastive-learning"
       ]
     },
     {
@@ -417,7 +525,7 @@
       "limits": "Top-1 routing、专家容量、通信和路由负载依然可能限制实际吞吐。",
       "next": [
         "mixtral",
-        "deepseek-v2-mla"
+        "deepseek-v2"
       ],
       "firstPublic": "2021-01-11",
       "formal": "JMLR 2022",
@@ -427,32 +535,6 @@
         "moe",
         "routing",
         "sparse-activation"
-      ]
-    },
-    {
-      "id": "vit",
-      "plot": 2020.82,
-      "date": "2020-10",
-      "year": 2020,
-      "lane": "multimodal",
-      "name": "Vision Transformer (ViT)",
-      "short": "ViT",
-      "kind": "paper",
-      "problem": "视觉模型长期依赖卷积网络，Transformer 是否能直接处理图像序列？",
-      "design": "把图像切成固定 Patch，映射成序列 Embedding，再输入标准 Transformer Encoder。",
-      "impact": "建立纯 Transformer 视觉架构的重要路线，为后续视觉语言、多模态大模型提供基础。",
-      "limits": "早期 ViT 对大规模预训练数据较依赖；图像 Patch 化会丢失局部结构先验。",
-      "next": [
-        "multimodal-llm"
-      ],
-      "firstPublic": "2020-10-22",
-      "formal": "ICML 2021",
-      "paper": "https://arxiv.org/abs/2010.11929",
-      "figure": "vit-fig1",
-      "tags": [
-        "vision",
-        "patch",
-        "multimodal"
       ]
     },
     {
@@ -483,32 +565,6 @@
       ]
     },
     {
-      "id": "chinchilla",
-      "plot": 2022.25,
-      "date": "2022-03",
-      "year": 2022,
-      "lane": "training",
-      "name": "Chinchilla / Compute-Optimal Training",
-      "short": "Chinchilla",
-      "kind": "paper",
-      "problem": "很多大模型训练把计算预算过多投向参数规模，数据 Token 数相对不足。",
-      "design": "在固定训练计算预算下系统研究参数量与训练 Token 的最优配比。",
-      "impact": "推动业界从单纯扩大参数转向模型大小、数据量和训练计算的协同缩放。",
-      "limits": "最优配比不是对所有数据质量、架构、推理成本和后训练预算都通用的常数。",
-      "next": [
-        "deepseek-v2-mla",
-        "deepseek-r1"
-      ],
-      "firstPublic": "2022-03",
-      "formal": "NeurIPS 2022",
-      "paper": "https://arxiv.org/abs/2203.15556",
-      "tags": [
-        "scaling",
-        "training-data",
-        "compute-optimal"
-      ]
-    },
-    {
       "id": "instructgpt",
       "plot": 2022.18,
       "date": "2022-03-04",
@@ -524,7 +580,7 @@
       "next": [
         "dpo",
         "deepseek-r1",
-        "agent"
+        "agent-runtime"
       ],
       "firstPublic": "2022-03-04",
       "formal": "NeurIPS 2022 Datasets and Benchmarks",
@@ -534,6 +590,32 @@
         "sft",
         "rlhf",
         "alignment"
+      ]
+    },
+    {
+      "id": "chinchilla",
+      "plot": 2022.25,
+      "date": "2022-03",
+      "year": 2022,
+      "lane": "training",
+      "name": "Chinchilla / Compute-Optimal Training",
+      "short": "Chinchilla",
+      "kind": "paper",
+      "problem": "很多大模型训练把计算预算过多投向参数规模，数据 Token 数相对不足。",
+      "design": "在固定训练计算预算下系统研究参数量与训练 Token 的最优配比。",
+      "impact": "推动业界从单纯扩大参数转向模型大小、数据量和训练计算的协同缩放。",
+      "limits": "最优配比不是对所有数据质量、架构、推理成本和后训练预算都通用的常数。",
+      "next": [
+        "deepseek-v2",
+        "deepseek-r1"
+      ],
+      "firstPublic": "2022-03",
+      "formal": "NeurIPS 2022",
+      "paper": "https://arxiv.org/abs/2203.15556",
+      "tags": [
+        "scaling",
+        "training-data",
+        "compute-optimal"
       ]
     },
     {
@@ -579,7 +661,7 @@
       "limits": "提示模板和外部工具可靠性仍是核心；模型可能产生错误动作、循环或错误解释工具结果。",
       "next": [
         "toolformer",
-        "mcp",
+        "mcp-launch",
         "deepseek-r1"
       ],
       "firstPublic": "2022-10",
@@ -591,33 +673,6 @@
         "agent",
         "tool-use",
         "reasoning"
-      ]
-    },
-    {
-      "id": "orca",
-      "plot": 2023.45,
-      "date": "2023-06",
-      "year": 2023,
-      "lane": "serving",
-      "name": "Orca / Iteration-Level Scheduling",
-      "short": "Orca",
-      "kind": "paper",
-      "problem": "请求完成时间差异导致静态 Batch 的 GPU 资源浪费。",
-      "design": "以 iteration-level scheduling 为基础，把 Continuous Batching 的调度粒度放到每次模型迭代。",
-      "impact": "成为后续高吞吐 LLM Serving 调度系统的重要方向。",
-      "limits": "并发、Prefill 长度差异、KV Cache 管理与公平性仍需要联合优化。",
-      "next": [
-        "pagedattention",
-        "sarathi",
-        "distserve"
-      ],
-      "firstPublic": "2022-11",
-      "formal": "OSDI 2022",
-      "paper": "https://www.usenix.org/conference/osdi22/presentation/yu",
-      "tags": [
-        "serving",
-        "continuous-batching",
-        "scheduling"
       ]
     },
     {
@@ -635,8 +690,8 @@
       "limits": "工具集合与调用格式有限；真实 Agent 还需要权限、执行环境、状态、重试和错误恢复。",
       "next": [
         "react",
-        "mcp",
-        "agent-harness"
+        "mcp-launch",
+        "agent-runtime"
       ],
       "firstPublic": "2023-02-09",
       "formal": "NeurIPS 2023",
@@ -645,6 +700,32 @@
         "tool-use",
         "api-calling",
         "agent"
+      ]
+    },
+    {
+      "id": "llava",
+      "plot": 2023.29,
+      "date": "2023-04-17",
+      "year": 2023,
+      "lane": "multimodal",
+      "name": "LLaVA / Visual Instruction Tuning",
+      "short": "LLaVA",
+      "kind": "paper",
+      "problem": "视觉编码器和语言模型虽各自具备能力，但缺少大规模视觉指令数据使模型难以进行自然图像对话。",
+      "design": "将视觉编码器与 LLM 连接，通过 GPT-4 生成的图像—指令数据进行视觉指令微调。",
+      "impact": "让开源视觉语言模型快速走向对话式交互和可复现研究。",
+      "limits": "模型对细节定位、OCR、幻觉和训练数据覆盖的能力有限；视觉输入分辨率和 Patch 策略仍重要。",
+      "next": [
+        "deepseek-v41"
+      ],
+      "firstPublic": "2023-04-17",
+      "formal": "NeurIPS 2023 Datasets and Benchmarks",
+      "paper": "https://arxiv.org/abs/2304.08485",
+      "implementation": "https://github.com/haotian-liu/LLaVA",
+      "tags": [
+        "multimodal",
+        "vision-language",
+        "instruction-tuning"
       ]
     },
     {
@@ -687,7 +768,7 @@
       "impact": "在 MHA 质量与 MQA Decode 速度/缓存量之间提供中间设计点，后续成为大量 LLM 的常见架构选择。",
       "limits": "GQA 组数仍是模型设计参数；性能受 Kernel 支持、TP 切分、Head 布局与实际并发影响。",
       "next": [
-        "deepseek-v2-mla"
+        "deepseek-v2"
       ],
       "firstPublic": "2023-05-22",
       "formal": "EMNLP 2023",
@@ -700,33 +781,56 @@
       ]
     },
     {
-      "id": "pagedattention",
-      "plot": 2023.71,
-      "date": "2023-09-12",
+      "id": "orca",
+      "plot": 2023.45,
+      "date": "2023-06",
       "year": 2023,
       "lane": "serving",
-      "name": "PagedAttention / vLLM",
-      "short": "PagedAttention",
+      "name": "Orca / Iteration-Level Scheduling",
+      "short": "Orca",
       "kind": "paper",
-      "problem": "每条请求的 KV Cache 动态增长，连续显存预分配容易碎片化、浪费和限制并发。",
-      "design": "借鉴操作系统虚拟内存分页，用 Block Table 把逻辑 KV Block 映射到非连续物理 Block。",
-      "impact": "把 KV Cache 管理变成推理服务的核心抽象，支持按需分配、跨请求共享和更高批量吞吐。",
-      "limits": "块大小、Prefix Sharing、CUDA Graph、TP/PP、跨设备通信等实现细节会影响实际收益。",
+      "problem": "请求完成时间差异导致静态 Batch 的 GPU 资源浪费。",
+      "design": "以 iteration-level scheduling 为基础，把 Continuous Batching 的调度粒度放到每次模型迭代。",
+      "impact": "成为后续高吞吐 LLM Serving 调度系统的重要方向。",
+      "limits": "并发、Prefill 长度差异、KV Cache 管理与公平性仍需要联合优化。",
       "next": [
-        "prefix-cache",
-        "hicache",
-        "mooncache",
-        "kv-survey"
+        "pagedattention",
+        "sarathi",
+        "distserve"
       ],
-      "firstPublic": "2023-09-12",
-      "formal": "SOSP 2023",
-      "paper": "https://arxiv.org/abs/2309.06180",
-      "figure": "pagedattention-fig6",
-      "implementation": "https://github.com/vllm-project/vllm",
+      "firstPublic": "2022-11",
+      "formal": "OSDI 2022",
+      "paper": "https://www.usenix.org/conference/osdi22/presentation/yu",
       "tags": [
-        "kv-cache",
-        "memory-management",
-        "serving"
+        "serving",
+        "continuous-batching",
+        "scheduling"
+      ]
+    },
+    {
+      "id": "flashattention2",
+      "plot": 2023.56,
+      "date": "2023-07",
+      "year": 2023,
+      "lane": "serving",
+      "name": "FlashAttention-2",
+      "short": "FlashAttn-2",
+      "kind": "paper",
+      "problem": "FlashAttention 的 IO 优化仍有并行度、Warp 工作分配和非矩阵乘运算开销方面的改进空间。",
+      "design": "调整线程块与 Warp 分工、减少非矩阵乘 FLOPs、提升并行度和占用率。",
+      "impact": "把 IO-aware Attention 进一步变成更适合现代 GPU 的高效 Kernel 实现。",
+      "limits": "性能依赖硬件架构、Head 维度、序列长度、Batch 和具体 Kernel；不是所有 shape 都同幅度加速。",
+      "next": [
+        "flashattention3",
+        "flashinfer"
+      ],
+      "firstPublic": "2023-07",
+      "formal": "ICLR 2024",
+      "paper": "https://arxiv.org/abs/2307.08691",
+      "tags": [
+        "attention-kernel",
+        "gpu",
+        "io-aware"
       ]
     },
     {
@@ -757,6 +861,36 @@
       ]
     },
     {
+      "id": "pagedattention",
+      "plot": 2023.71,
+      "date": "2023-09-12",
+      "year": 2023,
+      "lane": "serving",
+      "name": "PagedAttention / vLLM",
+      "short": "PagedAttention",
+      "kind": "paper",
+      "problem": "每条请求的 KV Cache 动态增长，连续显存预分配容易碎片化、浪费和限制并发。",
+      "design": "借鉴操作系统虚拟内存分页，用 Block Table 把逻辑 KV Block 映射到非连续物理 Block。",
+      "impact": "把 KV Cache 管理变成推理服务的核心抽象，支持按需分配、跨请求共享和更高批量吞吐。",
+      "limits": "块大小、Prefix Sharing、CUDA Graph、TP/PP、跨设备通信等实现细节会影响实际收益。",
+      "next": [
+        "prefix-cache",
+        "hicache",
+        "mooncake",
+        "kv-survey"
+      ],
+      "firstPublic": "2023-09-12",
+      "formal": "SOSP 2023",
+      "paper": "https://arxiv.org/abs/2309.06180",
+      "figure": "pagedattention-fig6",
+      "implementation": "https://github.com/vllm-project/vllm",
+      "tags": [
+        "kv-cache",
+        "memory-management",
+        "serving"
+      ]
+    },
+    {
       "id": "ring-attention",
       "plot": 2023.76,
       "date": "2023-10-03",
@@ -770,7 +904,7 @@
       "impact": "把长上下文从单卡显存问题推进到分布式计算与通信调度问题。",
       "limits": "需要良好的通信拓扑、块调度和计算通信重叠；真实吞吐取决于互联带宽和设备利用率。",
       "next": [
-        "context-parallel",
+        "ring-attention",
         "kv-survey"
       ],
       "firstPublic": "2023-10-03",
@@ -798,7 +932,6 @@
       "limits": "不是所有任务和模型规模都优于 Attention；内容检索、并行效率和混合架构仍需验证。",
       "next": [
         "mamba2",
-        "hybrid-attention",
         "kv-survey"
       ],
       "firstPublic": "2023-12-01",
@@ -825,8 +958,8 @@
       "impact": "MoE 开放模型进入广泛开发者生态，促进专家并行与 MoE 推理优化。",
       "limits": "总参数量、激活参数、权重驻留和通信流量是不同概念；专家路由可能造成负载不均和跨卡通信。",
       "next": [
-        "deepseek-v2-mla",
-        "moe-serving"
+        "deepseek-v2",
+        "switch"
       ],
       "firstPublic": "2023-12-11",
       "formal": "Mistral 官方发布",
@@ -836,6 +969,62 @@
         "moe",
         "open-weights",
         "sparse-activation"
+      ]
+    },
+    {
+      "id": "prefix-cache",
+      "plot": 2023.96,
+      "date": "2023-12",
+      "year": 2023,
+      "lane": "serving",
+      "name": "RadixAttention / Prefix Cache",
+      "short": "Prefix Cache",
+      "kind": "system",
+      "problem": "多个请求共享相同系统提示词、文档或对话前缀时，重复 Prefill 会浪费计算。",
+      "design": "把已经计算的前缀 KV 以 Token 前缀树/基数树等结构索引，在后续请求中命中并复用。",
+      "impact": "Prefix Cache 从单请求的 KV Cache 扩展为跨请求的计算复用，显著影响 Agent 多轮任务和长文档请求成本。",
+      "limits": "需要精确 Token 前缀一致；模型配置、LoRA、位置偏移、缓存回收和多模态状态会影响安全复用边界。",
+      "next": [
+        "hicache",
+        "unified-radix-cache",
+        "mooncake"
+      ],
+      "firstPublic": "2023-12 起随 SGLang 开源与论文公开",
+      "formal": "持续工程演进",
+      "paper": "https://arxiv.org/abs/2312.07104",
+      "implementation": "https://github.com/sgl-project/sglang",
+      "tags": [
+        "prefix-cache",
+        "radix-tree",
+        "serving"
+      ]
+    },
+    {
+      "id": "sglang-radix",
+      "plot": 2023.98,
+      "date": "2023-12",
+      "year": 2023,
+      "lane": "serving",
+      "name": "SGLang / RadixAttention",
+      "short": "RadixAttention",
+      "kind": "system",
+      "problem": "LLM 服务中请求之间可能共享复杂且不断变化的上下文前缀，简单缓存键和静态请求批次难以充分复用。",
+      "design": "SGLang 通过 RadixAttention 与 Radix Tree 管理共享前缀 KV，并将前缀复用和结构化生成结合。",
+      "impact": "把前缀缓存和结构化请求调度融合到推理语言运行时中，为后续 Unified Radix Cache 与 HiCache 奠定基础。",
+      "limits": "Radix Tree 管理的是精确 Token 前缀；模型状态类型变化和缓存驱逐仍需要进一步扩展。",
+      "next": [
+        "prefix-cache",
+        "unified-radix-cache",
+        "hicache"
+      ],
+      "firstPublic": "2023-12",
+      "formal": "SGLang 论文与开源项目",
+      "paper": "https://arxiv.org/abs/2312.07104",
+      "implementation": "https://github.com/sgl-project/sglang",
+      "tags": [
+        "sglang",
+        "radix-tree",
+        "prefix-cache"
       ]
     },
     {
@@ -893,6 +1082,34 @@
       ]
     },
     {
+      "id": "graphrag",
+      "plot": 2024.12,
+      "date": "2024-02-13",
+      "year": 2024,
+      "lane": "knowledge",
+      "name": "Microsoft GraphRAG",
+      "short": "GraphRAG",
+      "kind": "release",
+      "problem": "普通局部 RAG 更擅长回答局部事实，面对跨文档全局主题和关系总结时可能召回不足。",
+      "design": "从语料抽取实体与关系，构建知识图谱并生成社区摘要，支持全局问题和局部问题的不同检索路径。",
+      "impact": "让 RAG 从纯向量相似度检索拓展到图结构和社区级知识组织。",
+      "limits": "图抽取与摘要生成成本较高，知识图谱错误会传导到答案；图检索不意味着必然比向量检索好。",
+      "next": [
+        "rag",
+        "agent-runtime"
+      ],
+      "firstPublic": "2024-02-13",
+      "formal": "Microsoft Research Blog",
+      "paper": "https://www.microsoft.com/en-us/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/",
+      "implementation": "https://github.com/microsoft/graphrag",
+      "figure": "graphrag-blog",
+      "tags": [
+        "rag",
+        "knowledge-graph",
+        "retrieval"
+      ]
+    },
+    {
       "id": "sarathi",
       "plot": 2024.14,
       "date": "2024-02",
@@ -932,7 +1149,7 @@
       "impact": "将 KV Cache 量化从统一精度压缩推进到针对 K/V 分布差异的量化粒度设计。",
       "limits": "量化/反量化 Kernel、Group Size、模型精度敏感度和检索头分布会影响部署收益。",
       "next": [
-        "mla",
+        "deepseek-v2",
         "kv-survey"
       ],
       "firstPublic": "2024-02",
@@ -942,6 +1159,34 @@
         "kv-cache",
         "quantization",
         "memory"
+      ]
+    },
+    {
+      "id": "longrope",
+      "plot": 2024.15,
+      "date": "2024-02",
+      "year": 2024,
+      "lane": "context",
+      "name": "LongRoPE",
+      "short": "LongRoPE",
+      "kind": "paper",
+      "problem": "扩展 RoPE 位置范围时，位置插值不均匀性和短上下文性能退化会限制可用性。",
+      "design": "利用非均匀位置插值搜索、渐进式长度扩展和短上下文恢复策略，扩展预训练模型的位置范围。",
+      "impact": "把长上下文扩展从统一缩放推进到分段频率和渐进式适配。",
+      "limits": "论文报告的超长窗口依赖具体模型、微调和评测配置；最大窗口不等于有效检索能力。",
+      "next": [
+        "yarn",
+        "ring-attention",
+        "kv-survey"
+      ],
+      "firstPublic": "2024-02",
+      "formal": "ICML 2024",
+      "paper": "https://arxiv.org/abs/2402.13753",
+      "implementation": "https://github.com/microsoft/LongRoPE",
+      "tags": [
+        "long-context",
+        "rope",
+        "position-encoding"
       ]
     },
     {
@@ -974,31 +1219,31 @@
       ]
     },
     {
-      "id": "graphrag",
-      "plot": 2024.12,
-      "date": "2024-02-13",
+      "id": "mamba2",
+      "plot": 2024.42,
+      "date": "2024-05-31",
       "year": 2024,
-      "lane": "knowledge",
-      "name": "Microsoft GraphRAG",
-      "short": "GraphRAG",
-      "kind": "release",
-      "problem": "普通局部 RAG 更擅长回答局部事实，面对跨文档全局主题和关系总结时可能召回不足。",
-      "design": "从语料抽取实体与关系，构建知识图谱并生成社区摘要，支持全局问题和局部问题的不同检索路径。",
-      "impact": "让 RAG 从纯向量相似度检索拓展到图结构和社区级知识组织。",
-      "limits": "图抽取与摘要生成成本较高，知识图谱错误会传导到答案；图检索不意味着必然比向量检索好。",
+      "lane": "architecture",
+      "name": "Mamba-2 / State Space Duality",
+      "short": "Mamba-2 / SSD",
+      "kind": "paper",
+      "problem": "Mamba 的选择性状态空间模型高效，但训练并行与 Attention 之间的理论联系和 Kernel 组织仍值得优化。",
+      "design": "建立 Structured State Space Duality，将 SSM 与特定 Attention 形式联系起来，并提出更快的 Mamba-2 核心层。",
+      "impact": "推动 Attention 与 SSM 不再被视为完全对立的架构类别，促进混合架构和 Kernel 共设计。",
+      "limits": "理论联系不代表所有任务都可互换；不同上下文、并发和硬件场景需要重新评估。",
       "next": [
-        "rag",
-        "agent"
+        "mamba",
+        "deepseek-v41",
+        "kv-survey"
       ],
-      "firstPublic": "2024-02-13",
-      "formal": "Microsoft Research Blog",
-      "paper": "https://www.microsoft.com/en-us/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/",
-      "implementation": "https://github.com/microsoft/graphrag",
-      "figure": "graphrag-blog",
+      "firstPublic": "2024-05-31",
+      "formal": "ICML 2024",
+      "paper": "https://arxiv.org/abs/2405.21060",
+      "figure": "mamba-fig1",
       "tags": [
-        "rag",
-        "knowledge-graph",
-        "retrieval"
+        "mamba",
+        "ssm",
+        "architecture"
       ]
     },
     {
@@ -1028,6 +1273,58 @@
       ]
     },
     {
+      "id": "test-time-compute",
+      "plot": 2024.7,
+      "date": "2024-09-12",
+      "year": 2024,
+      "lane": "training",
+      "name": "OpenAI o1 / Test-time Compute Scaling",
+      "short": "o1 / Test-time",
+      "kind": "model",
+      "problem": "单次前向生成的模型在复杂推理任务中容易过早给出答案；训练规模增长不一定解决所有难题。",
+      "design": "通过强化学习训练推理模型，并在回答时投入更多推理计算，延长内部搜索、检查和修正过程。",
+      "impact": "把 Scaling 从训练阶段扩展到推理阶段：模型能力、推理预算、延迟和成本需要联合权衡。",
+      "limits": "额外推理 Token 会增加延迟与费用；推理过程变长不保证正确，也需防止自我确认和错误路径放大。",
+      "next": [
+        "deepseek-r1",
+        "grpo"
+      ],
+      "firstPublic": "2024-09-12",
+      "formal": "OpenAI o1-preview 发布",
+      "paper": "https://openai.com/index/introducing-openai-o1-preview/",
+      "tags": [
+        "reasoning",
+        "test-time-compute",
+        "rl"
+      ]
+    },
+    {
+      "id": "openai-o1",
+      "plot": 2024.7,
+      "date": "2024-09-12",
+      "year": 2024,
+      "lane": "training",
+      "name": "OpenAI o1 Reasoning Models",
+      "short": "o1",
+      "kind": "release",
+      "problem": "传统自回归模型在数学、科学和复杂代码问题上可能缺少充分的推理搜索与验证。",
+      "design": "把强化学习与更多推理时计算结合，让模型在回答前生成更长的内部推理过程。",
+      "impact": "推动 Test-time Compute 成为与参数规模和训练计算并列的模型能力扩展维度。",
+      "limits": "更长推理带来更高延迟和 token 成本；公开系统并未暴露所有内部推理实现。",
+      "next": [
+        "test-time-compute",
+        "deepseek-r1"
+      ],
+      "firstPublic": "2024-09-12",
+      "formal": "OpenAI o1-preview 发布",
+      "paper": "https://openai.com/index/introducing-openai-o1-preview/",
+      "tags": [
+        "reasoning",
+        "test-time-compute",
+        "rl"
+      ]
+    },
+    {
       "id": "mcp-launch",
       "plot": 2024.91,
       "date": "2024-11-25",
@@ -1042,7 +1339,7 @@
       "limits": "MCP 不等于 Agent Loop、Memory 或 Harness；权限、安全、Server 身份、工具返回可信度仍由宿主和实现负责。",
       "next": [
         "mcp-2026",
-        "agent-harness",
+        "agent-runtime",
         "deepseek-v41"
       ],
       "firstPublic": "2024-11-25",
@@ -1099,7 +1396,7 @@
       "limits": "长思维链、语言混杂、奖励黑客、任务覆盖和评测污染等问题仍需要单独分析；论文公开时间与模型首次发布日不同。",
       "next": [
         "grpo",
-        "agent-harness",
+        "agent-runtime",
         "test-time-compute"
       ],
       "firstPublic": "2025-01-20",
@@ -1168,30 +1465,58 @@
       ]
     },
     {
-      "id": "mcp-2026",
-      "plot": 2026.57,
-      "date": "2026-07-28",
-      "year": 2026,
+      "id": "agent-runtime",
+      "plot": 2025.7,
+      "date": "2025–2026",
+      "year": 2025,
       "lane": "agents",
-      "name": "MCP Specification 2026-07-28",
-      "short": "MCP stateless core",
-      "kind": "protocol",
-      "problem": "长连接有状态协议在负载均衡、重连、扩缩容与多实例部署中带来复杂性。",
-      "design": "MCP 2026-07-28 引入 stateless protocol core、多轮往返请求、Header-based routing、列表结果缓存提示和授权加固。",
-      "impact": "MCP 从单纯工具接入协议进一步演进为更适合大规模 Agentic Workflow 的数据与交互基座。",
-      "limits": "协议能力升级并不会自动解决恶意工具、间接提示注入、资源隔离和端到端任务状态管理。",
+      "name": "Agent Runtime / Harness Engineering",
+      "short": "Agent Harness",
+      "kind": "ecosystem",
+      "problem": "模型调用工具只是 Agent 的一个环节；多步骤任务还需要状态管理、权限、安全、失败恢复、观察与验证。",
+      "design": "在模型与工具之间构建运行时：维护任务状态和事件日志，管理工具调用生命周期、权限和沙箱，并把执行结果反馈给模型。",
+      "impact": "Agent 工程关注点从 Prompt 与 Tool Calling 扩展到 Harness、Hooks、Skills、MCP、Subagents、Sandbox 和长任务可靠性。",
+      "limits": "不存在单一统一的 Harness 发明论文；这是持续演进的系统设计范式，需要用具体实现与运行指标来评估。",
       "next": [
-        "agent-harness",
-        "deepseek-v41"
+        "mcp-launch",
+        "mcp-2026",
+        "deepseek-r1",
+        "deepseek-v41-1214"
       ],
-      "firstPublic": "2026-07-28",
-      "formal": "MCP 官方规范版本",
-      "paper": "https://blog.modelcontextprotocol.io/posts/2026-07-28/",
-      "implementation": "https://modelcontextprotocol.io/specification/",
+      "firstPublic": "2025 起在工程系统中逐步显性化",
+      "formal": "持续工程演进；非单篇论文",
+      "paper": "https://github.com/deepseek-ai/DeepSeek-Harness",
       "tags": [
-        "mcp",
-        "protocol",
-        "agent-infrastructure"
+        "agent",
+        "harness",
+        "runtime",
+        "tooling"
+      ]
+    },
+    {
+      "id": "graphrag-local",
+      "plot": 2026.4,
+      "date": "2026-2026",
+      "year": 2026,
+      "lane": "knowledge",
+      "name": "GraphRAG 与 RAG 系统化",
+      "short": "GraphRAG evolution",
+      "kind": "ecosystem",
+      "problem": "单一向量 RAG 难以在全语料层面处理跨文档主题归纳、实体关系和复杂集合问答。",
+      "design": "从简单向量召回扩展到图索引、社区摘要、混合检索和结构化上下文构建。",
+      "impact": "RAG 从“拿几个相似 Chunk”逐步演化成检索、结构化知识、排序和上下文管理的系统工程。",
+      "limits": "图索引与摘要成本、索引新鲜度、实体消歧与召回质量仍需在真实语料上衡量。",
+      "next": [
+        "rag",
+        "graphrag"
+      ],
+      "firstPublic": "2024-02-13 起持续演进",
+      "formal": "持续工程方向，不是单一论文日期",
+      "paper": "https://www.microsoft.com/en-us/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/",
+      "tags": [
+        "rag",
+        "retrieval",
+        "knowledge-graph"
       ]
     },
     {
@@ -1253,6 +1578,33 @@
       ]
     },
     {
+      "id": "mcp-2026",
+      "plot": 2026.57,
+      "date": "2026-07-28",
+      "year": 2026,
+      "lane": "agents",
+      "name": "MCP Specification 2026-07-28",
+      "short": "MCP stateless core",
+      "kind": "protocol",
+      "problem": "长连接有状态协议在负载均衡、重连、扩缩容与多实例部署中带来复杂性。",
+      "design": "MCP 2026-07-28 引入 stateless protocol core、多轮往返请求、Header-based routing、列表结果缓存提示和授权加固。",
+      "impact": "MCP 从单纯工具接入协议进一步演进为更适合大规模 Agentic Workflow 的数据与交互基座。",
+      "limits": "协议能力升级并不会自动解决恶意工具、间接提示注入、资源隔离和端到端任务状态管理。",
+      "next": [
+        "agent-runtime",
+        "deepseek-v41"
+      ],
+      "firstPublic": "2026-07-28",
+      "formal": "MCP 官方规范版本",
+      "paper": "https://blog.modelcontextprotocol.io/posts/2026-07-28/",
+      "implementation": "https://modelcontextprotocol.io/specification/",
+      "tags": [
+        "mcp",
+        "protocol",
+        "agent-infrastructure"
+      ]
+    },
+    {
       "id": "deepseek-v41",
       "plot": 2026.69,
       "date": "2026-09-10",
@@ -1279,6 +1631,63 @@
         "moe",
         "long-context",
         "agent"
+      ]
+    },
+    {
+      "id": "unified-radix-cache",
+      "plot": 2026.72,
+      "date": "2026-09-23",
+      "year": 2026,
+      "lane": "serving",
+      "name": "Unified Radix Cache for Hybrid Models",
+      "short": "Unified Radix",
+      "kind": "system",
+      "problem": "传统 Prefix/Radix Cache 主要围绕 Full Attention KV 设计，难以正确管理 SWA、Mamba 等混合模型的状态。",
+      "design": "统一管理 FULL、SWA、MAMBA 等不同状态类型，并根据模型的复用语义恢复所需窗口或状态快照。",
+      "impact": "缓存从“只要前缀 Token 一样就复用 KV”演进为“按模型状态类型管理可复用前缀”。",
+      "limits": "不同 Attention / State 类型的匹配和回退语义必须准确，不能把 FULL KV 的复用逻辑直接套给 SWA 或 Mamba。",
+      "next": [
+        "hicache",
+        "kv-survey",
+        "deepseek-v41"
+      ],
+      "firstPublic": "2026-09-23",
+      "formal": "SGLang 官方技术博客",
+      "paper": "https://www.sglang.io/blog/unified-radix-cache",
+      "implementation": "https://github.com/sgl-project/sglang",
+      "tags": [
+        "radix-cache",
+        "hybrid-model",
+        "kv-cache"
+      ]
+    },
+    {
+      "id": "hicache",
+      "plot": 2026.8,
+      "date": "2026-10-19",
+      "year": 2026,
+      "lane": "serving",
+      "name": "SGLang HiCache / L1–L2–L3 Cache",
+      "short": "HiCache",
+      "kind": "system",
+      "problem": "GPU HBM 无法保留不断增长的所有多轮对话前缀，缓存驱逐可能导致下一轮请求重新 Prefill。",
+      "design": "把 Prefix Cache 扩展到 GPU、CPU 内存和外部存储多级层次，配合异步备份、恢复和迁移。",
+      "impact": "KV Cache 逐渐演进成分层存储基础设施；缓存命中不再只看是否留在 GPU，而要看恢复路径和传输成本。",
+      "limits": "L2/L3 命中需要迁移数据；布局转换、Prefetch、写回、缓存策略和网络 I/O 会决定是否真正优于重算。",
+      "next": [
+        "unified-radix-cache",
+        "mooncake",
+        "kv-survey"
+      ],
+      "firstPublic": "2026-10-19",
+      "formal": "SGLang 官方技术博客",
+      "paper": "https://www.sglang.io/blog/hicache",
+      "implementation": "https://github.com/sgl-project/sglang",
+      "figure": "hicache-blog",
+      "tags": [
+        "kv-cache",
+        "hierarchical-memory",
+        "prefix-cache"
       ]
     },
     {
@@ -1333,32 +1742,6 @@
         "agent",
         "computer-use",
         "tool-calling"
-      ]
-    },
-    {
-      "id": "graphrag-local",
-      "plot": 2026.4,
-      "date": "2026-2026",
-      "year": 2026,
-      "lane": "knowledge",
-      "name": "GraphRAG 与 RAG 系统化",
-      "short": "GraphRAG evolution",
-      "kind": "ecosystem",
-      "problem": "单一向量 RAG 难以在全语料层面处理跨文档主题归纳、实体关系和复杂集合问答。",
-      "design": "从简单向量召回扩展到图索引、社区摘要、混合检索和结构化上下文构建。",
-      "impact": "RAG 从“拿几个相似 Chunk”逐步演化成检索、结构化知识、排序和上下文管理的系统工程。",
-      "limits": "图索引与摘要成本、索引新鲜度、实体消歧与召回质量仍需在真实语料上衡量。",
-      "next": [
-        "rag",
-        "graphrag"
-      ],
-      "firstPublic": "2024-02-13 起持续演进",
-      "formal": "持续工程方向，不是单一论文日期",
-      "paper": "https://www.microsoft.com/en-us/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/",
-      "tags": [
-        "rag",
-        "retrieval",
-        "knowledge-graph"
       ]
     }
   ]
