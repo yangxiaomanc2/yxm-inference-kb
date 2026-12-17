@@ -671,7 +671,8 @@
         "weight-quantization",
         "ptq",
         "low-bit"
-      ]
+      ],
+      "figure": "gptq-fig1"
     },
     {
       "id": "react",
@@ -728,7 +729,8 @@
         "activation-quantization",
         "int8",
         "ptq"
-      ]
+      ],
+      "figure": "smoothquant-fig2"
     },
     {
       "id": "speculative-decoding",
@@ -920,7 +922,8 @@
         "weight-only-quantization",
         "int4",
         "activation-aware"
-      ]
+      ],
+      "figure": "awq-page"
     },
     {
       "id": "gqa",
@@ -1115,7 +1118,8 @@
         "prefill-decode",
         "disaggregation",
         "serving"
-      ]
+      ],
+      "figure": "splitwise-page"
     },
     {
       "id": "mamba",
