@@ -7,10 +7,10 @@
       "title": "Transformer 原始架构图",
       "paper": "Attention Is All You Need",
       "figure": "Figure 1",
-      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=3",
+      "url": "https://arxiv.org/pdf/1706.03762#page=3",
       "kind": "pdf",
       "page": 3,
-      "license": "论文原文嵌入；版权及再利用权按 NeurIPS 论文条款",
+      "license": "arXiv 原论文 PDF 嵌入；保留作者、论文标题与图号署名，不在仓库复制图片",
       "note": "原图是 Encoder–Decoder 总体架构，不要只把它理解为今天的 Decoder-only GPT 结构。"
     },
     {
@@ -84,10 +84,10 @@
       "title": "FlashAttention 原始 IO-aware / Tiling 图",
       "paper": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
       "figure": "Figure 1",
-      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/file/67d57c32e20fd0a7a302cb81d36e40d5-Paper-Conference.pdf#page=2",
+      "url": "https://arxiv.org/pdf/2205.14135#page=2",
       "kind": "pdf",
       "page": 2,
-      "license": "NeurIPS 原始论文 PDF 嵌入",
+      "license": "arXiv 原论文 PDF 嵌入；不在仓库复制图片",
       "note": "原图包括 GPU Memory Hierarchy、K/V 和 Q 的 Tiling 路径，以及 PyTorch 与 Fused Kernel 时间比较。"
     },
     {
