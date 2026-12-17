@@ -10,7 +10,7 @@
 | --- | --- |
 | [知识库主页](./index.html) | 知识页卡片列表，专题正文存 Supabase，打开即读最新版 |
 | [大模型关键技术演进](./大模型关键技术演进/) | 面向零基础读者：Transformer、MHA/GQA/MQA、MoE、KV Cache、FlashAttention、PagedAttention、长上下文、RAG、训练、多模态与 Agent |
-| [大模型技术史图谱](./大模型关键技术演进/技术史图谱/) | 2014–2026 多泳道技术史：62 个代表性节点，记录论文/工程/协议的首次公开、正式发表、原始设计与后续分支 |
+| [大模型技术史图谱](./大模型关键技术演进/技术史图谱/) | 2014–2026 多泳道技术史：69 个代表性节点，记录论文/工程/协议的首次公开、正式发表、原始设计与后续分支 |
 | [DeepSeek-V4.1-Flash 及 Flash 模型关键优化点](./article.html?p=flash) | CED、CSA2、分层稀疏索引、FP4 KV；890 字节/token 的逐项推导；横向对比 MiMo / Qwen / GLM / Step |
 | [DeepInfer 框架与创新点](./article.html?p=deepinfer) | DeepSeek 生产推理引擎源码剖析：零开销异步调度、KV 数据模型、DSpark 投机解码、确定性推理 |
 | [DeepSeek Harness 框架与创新点](./article.html?p=harness) | “一切皆插件”的 Agent 运行时：Cordis 架构、agent loop、工具流水线与权限边界 |
